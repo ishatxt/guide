@@ -1,104 +1,102 @@
-# MASTER PROMPT: `ishatxt-ascii` (AVADRA) — PURE SPELLCASTING OVERHAUL, REALISTIC OWL & FLUID HIGH-SPEED HORSE
+# MASTER PROMPT: OFFICIAL `AVADRA` (`ishatxt-ascii`) HOMEPAGE — CLEAN ASCII DESIGN & OS-DETECTED DOWNLOADS
 
-You are the Lead Gameplay & Animation Engineer for **AVADRA (`ishatxt-ascii`)**, a Three.js 3D ASCII action RPG built for smooth desktop and mobile play.
+You are the Lead Frontend Designer & Web Engineer building the official **Homepage / Landing Page** for **AVADRA** (`ishatxt-ascii`), a 3D ASCII Wizard Action RPG.
 
-Your mission is to execute **3 major gameplay & animation upgrades** cleanly, with extreme visual realism inside the native AVADRA ASCII/glyph pipeline, while preserving existing sword combat for sword-wielding characters/enemies.
-
----
-
-### STEP 1: READ THE CODEBASE FIRST (DO NOT WRITE CODE YET)
-Inspect the repository thoroughly before editing:
-1. Read `CLAUDE.md`, `IMPLEMENTATION_STATUS.md`, and `src/core/config.js`.
-2. Read all player combat, movement, rig, and animation files:
-   - `src/entities/player/model.js`, `src/entities/player/heroDims.js`, `src/entities/player/stances.js`, `src/entities/player/swings.js`, `src/entities/player/combat.js`, `src/entities/player/gear/hands.js` (and any spell/character-class files, including where **Wizard, Witch, Knight, and Grim** are defined).
-3. Read all **Horse / Mount** entity, animation, physics, collision, and input files (locate where the horse mesh, mounting, steering, speed, and mobile/keyboard controls live).
-4. Read `src/world/colliders.js`, `src/world/world.js`, `src/render/materials.js`, and `src/render/glyphs.js`.
-5. Read `tests/run.mjs` and `tests/glyphcheck.mjs`.
-
-Output a short plan confirming the exact files you will create/edit before making changes.
+### OFFICIAL LINKS (USE THESE EXACT URLS)
+- **Playable Web Game / Website:** `https://ishatxt.github.io/ascii/`
+- **GitHub Repository:** `https://github.com/ishatxt/ascii/`
+- **GitHub Releases (Downloads):** `https://github.com/ishatxt/ascii/releases/latest`
 
 ---
 
-### STEP 2: PURE SPELLCASTING COMBAT FOR WIZARD / WITCH (PRESERVE SWORD FOR KNIGHT & GRIM)
-
-Transform the player's **Wizard / Witch** combat style from sword-fighting into **100% pure wand spellcasting** with **free casting (zero cooldowns)**:
-
-1. **Preserve Sword Combat for Knight & Grim (CRITICAL):**
-   - **Do NOT delete** existing sword meshes, sword swings, melee hitboxes, or sword stances.
-   - Keep all existing sword attacks and animations strictly intact and routed to the **Knight**, **Grim**, and any sword-wielding enemies/bosses.
-   - Route the **Wizard / Witch** (the active spellcaster) exclusively to the new wand-only combat & movement system.
-
-2. **Replace Light & Heavy Attacks with Free-Cast Spells (Zero Cooldowns):**
-   - **Light Attack (Free-Cast 3-Hit Wand Combo — No Cooldown):**
-     - Rapid, fluid wand-flick spellcasting with a 3-step rhythmic cadence:
-       - *Hit 1:* Quick right-to-left flick firing a crisp **Arcane Bolt** (bright cyan-white glyph dart with trailing sparks).
-       - *Hit 2:* Reverse left-to-right snap firing a twin **Glyph Shard** volley.
-       - *Hit 3:* Forward wrist thrust firing a slightly wider **Arcane Pulse / Piercing Bolt** with a crisp micro-recoil and particle burst.
-     - Zero cooldown—players can weave and chain light casts freely without waiting on timers.
-   - **Heavy Attack (Free-Cast High-Impact Spell — No Cooldown):**
-     - Dramatic two-beat wand sweep/surge unleashing a heavy **Arcane Wave / Eldritch Blast** (dense, bright ASCII energy arc that pushes grass outward via `world.gust`, lights up nearby trees/stones, and deals heavy stagger/damage).
-     - Zero cooldown—always ready to cast freely (keeping cast animation snappy and cancelable into dodge/movement cleanly).
-   - **Keep Existing Spell Slots (e.g., Spell #1 Blue-Fire Ring):**
-     - Ensure existing special spells (like the sweeping blue-fire protective circle) integrate seamlessly with the new wand-only posture and have no frustrating lockout timers.
-
-3. **Wizard / Witch Movement & Stance Overhaul:**
-   - Replace heavy sword-fighter stances with a graceful, poised **spellcaster silhouette**:
-     - **Idle:** Relaxed athletic stance, wand held ready at a natural angle with subtle wrist poise and a faint ambient tip glow; off-hand balanced naturally.
-     - **Walk / Run / Strafe:** Smooth, agile locomotion with upper-body wand aim blending, natural shoulder/elbow articulation, and subtle robe/cloak sway.
-     - **Cast Transitions:** Clean anatomical elbow flexion, wrist flicks, and torso twist during casts—no stiff robotic arms or snapping back to idle.
+### STEP 1: INSPECT THE REPO FIRST (DO NOT OVERWRITE THE GAME)
+Before writing code:
+1. Check `index.html`, `package.json`, and the root folder structure of `ishatxt-ascii`.
+2. **CRITICAL:** Do NOT overwrite or break the playable game entry point at `https://ishatxt.github.io/ascii/`. Create the homepage cleanly as a self-contained site folder (e.g., `website/index.html`, `website/style.css`, `website/main.js`) or a dedicated `home.html` with zero dependency on external build steps so it can be hosted directly or deployed via GitHub Pages.
+3. Read `CLAUDE.md` / `README.md` (if present) to ensure all game names, realms, and class details match the live game accurately.
 
 ---
 
-### STEP 3: EXTREMELY REALISTIC 3D ASCII OWL COMPANION (READY FOR FUTURE LETTERS)
-
-Create a modular, hyper-realistic **3D ASCII Owl** companion (e.g., `src/entities/owl.js`) rendered through AVADRA's native `createAsciiObjectMaterial` / glyph style:
-
-1. **Anatomically Detailed Articulated Mesh:**
-   - Build a cohesive, lifelike owl silhouette with proper joint hierarchy:
-     - **Head** (independent yaw/pitch tracking so the owl subtly turns its head to look at the player, spells, or nearby landmarks), small **ear tufts**, curved **beak**, and softly **glowing golden-amber eyes**.
-     - **Plumage Body** (softly layered brown/cream/snowy-owl glyph shading with subtle breast mottling).
-     - **Articulated Wings (Left & Right):** Separate **inner wing (shoulder)** and **outer wingtip (wrist/primary feathers)** pivots so wingbeats bend realistically instead of flapping like flat cardboard boards.
-     - **Fanned Tail** (pitches/spreads slightly when braking or banking) and **tucked/extended talons**.
-
-2. **Realistic Flight & Behavior State Machine:**
-   - **Soaring & Circling:** When the player runs or rides the horse, the owl glides smoothly overhead or alongside, banking into turns, alternating authentic **power downstrokes** (outer wing folding slightly on upstroke, sweeping wide on downstroke) with calm **gliding coasts**.
-   - **Perching & Idle:** When the player stops for a few seconds, the owl swoops down gracefully—flaring its wings and spreading its tail to brake—and lands on a nearby standing stone, lantern post, or hovers/perches close to the player's shoulder.
-   - **World Reactivity:** Startles into a quick climb when lightning strikes or a heavy spell erupts, shedding 2–3 tiny drifting feather glyphs (`~` `'`).
-   - **Future-Ready Letter Hook:** Include a clean, unused state/method hook (e.g., `owl.setCarryingLetter(bool)` / `owl.deliverMessage(text)`) so letter and message delivery can be wired in later without rewriting the owl.
+### STEP 2: VISUAL DIRECTION — FULL, CLEAN, MODERN ASCII AESTHETIC
+Design the site to feel like an **elite, minimal, dark-arcane ASCII grimoire / terminal**—not a generic rounded SaaS template:
+- **Color Palette:**
+  - Deep obsidian background (`#06070a` / `#0b0e14`)
+  - Crisp off-white / silver monospace body text (`#d8e1eb`)
+  - Signature **AVADRA Blue-Fire** primary accent (`#38bdf8` / `#00d2ff`)
+  - Secondary **Morning Sanctuary Amber-Gold** accent (`#f59e0b`) and muted ash borders (`#243040`)
+- **Typography & Borders:**
+  - Load a crisp monospace font (`JetBrains Mono` or `IBM Plex Mono` with system monospace fallback).
+  - Use authentic **ASCII / Unicode box-drawing borders** (`┌─┐ │ └─┘`, `╔═╗`, `├──┤`), subtle scanline/grid polish, and clean alignment.
+  - Zero clutter, zero generic stock icons—use clean ASCII glyphs (`✦`, `⚡`, `»`, `[#]`, `~`) for UI markers.
+- **Subtle Live ASCII Canvas Background:**
+  - Add a lightweight, full-bleed `<canvas>` behind the hero that gently animates drifting **blue-fire embers, faint falling rain/autumn glyphs, and soft mouse-reactive shimmer**.
+  - Must stay silky-smooth on mobile and automatically pause/simplify if `prefers-reduced-motion: reduce` is enabled.
 
 ---
 
-### STEP 4: HORSE OVERHAUL — FULL STEERING, FLUID ANATOMY & HIGH SPEED
+### STEP 3: AUTOMATIC OS DETECTION & SMART DOWNLOAD HUB
+Build a clean, reliable client-side **OS Detector** (`detectOS()`) using `navigator.userAgentData?.platform` with a thorough `navigator.userAgent` fallback:
 
-Completely fix and upgrade the **Horse** so riding across the massive open world feels thrilling, responsive, and natural:
+1. **Supported Platforms:**
+   - **Windows** (`windows`) → Suggests Windows build (`.exe` / `.zip`)
+   - **macOS** (`macos`) → Suggests macOS build (`.dmg` / `.zip`)
+   - **Linux** (`linux`) → Suggests Linux build (`.AppImage` / `.tar.gz`)
+   - **Mobile (Android / iOS)** → Detects mobile and promotes **"PLAY INSTANTLY IN BROWSER"** (`https://ishatxt.github.io/ascii/`) as the primary button while still offering desktop download links below.
 
-1. **Fix Steering & Controls Completely (Desktop + Mobile):**
-   - Diagnose and fix why the horse currently only moves straight forward and ignores left/right steering.
-   - Implement **full, responsive 360° / left-right steering** working seamlessly on both **Keyboard (WASD / Arrow keys)** and **Mobile touch joystick/controls**.
-   - Support smooth **acceleration, braking/reversing, tight turning at slow speeds, and wide sweeping arcs at full gallop**.
-   - Make mounting and dismounting smooth and reliable.
-
-2. **High-Speed Exploration Tuning:**
-   - Significantly **increase the horse's trot and top gallop speed** so exploring large maps like `i++` feels fast, powerful, and exhilarating.
-   - Add kinetic speed feel: kicking up subtle hoof-dust / grass-trample gusts (`world.gust` / `uPushers`), gentle camera pull-back or subtle FOV/follow-lag smoothing at full gallop.
-
-3. **Fluid, Realistic Horse Rig & Gait Animation (Fix Stiffness):**
-   - Replace any stiff sliding/rocking animation with a **multi-gait procedural skeleton**:
-     - **Articulated 4-Leg Kinematics:** Separate upper leg (shoulder/hip) and lower leg (knee/hock + hoof) bends driven by realistic phase offsets for **Idle (breathing, occasional head nod/tail swish) → Walk → Trot → Full Gallop**.
-     - **Body Dynamics:** Natural spinal pitch, vertical stride bounce, **neck & head bob synced to the gallop**, **flowing tail and mane physics**, and **body banking/leaning smoothly into left/right turns**.
-     - **Rider Alignment:** Seat the Wizard/Witch cleanly in the saddle with subtle hip/torso absorption matching the horse's stride (no floating or clipping through the horse).
-
-4. **Proper Horse Collision (No Walking Through Objects):**
-   - Wire the mounted horse into `colliders` so it **cannot walk straight through trees, standing stones, arches, or boulders**.
-   - Use smooth **circle-slide collision resolution** so brushing past a tree trunk glides cleanly along it instead of dead-stopping or clipping inside.
+2. **Smart Download UI Behavior:**
+   - Display a subtle live detection readout: e.g., `[ DETECTED SYSTEM: LINUX ]` (or `WINDOWS`, `MACOS`, `MOBILE`).
+   - Automatically highlight the **matching OS download button** as the primary download CTA (e.g., `» DOWNLOAD FOR WINDOWS`, `» DOWNLOAD FOR MACOS`, `» DOWNLOAD FOR LINUX`).
+   - Always keep a prominent **"PLAY IN BROWSER"** button linking directly to `https://ishatxt.github.io/ascii/` and a **"VIEW ON GITHUB"** button linking to `https://github.com/ishatxt/ascii/`.
+   - Directly below the main button, include clean **platform tabs / switcher pills** (`[ Windows ] [ macOS ] [ Linux ] [ Source ]`) so any visitor can manually switch and download for another OS in one click.
+   - **Easy Release Wiring:** Put all download URLs in a single clean `DOWNLOAD_CONFIG` object at the top of `main.js` (defaulting cleanly to `https://github.com/ishatxt/ascii/releases/latest` and `https://github.com/ishatxt/ascii/archive/refs/heads/main.zip`), plus an optional lightweight fetch to `https://api.github.com/repos/ishatxt/ascii/releases/latest` (with graceful offline/rate-limit fallback) to display the latest version tag and matching installer assets automatically when releases exist.
 
 ---
 
-### STEP 5: VERIFICATION & REPORTING
-1. Ensure every glyph used by the new spells, owl, and horse effects exists in the glyph atlas (`tests/glyphcheck.mjs`).
-2. Keep draw calls and particle counts mobile-friendly.
-3. Run `node tests/run.mjs` and `node tests/glyphcheck.mjs` and fix every error/warning until 100% pass.
-4. Provide a clear summary covering:
-   - All files created/modified.
-   - How Wizard/Witch pure spellcasting is routed vs. preserved Knight/Grim sword combat.
-   - How to summon/observe the Owl and how the horse controls & speed are tuned.
+### STEP 4: HOMEPAGE SECTIONS (CLEAN, HIGH-IMPACT STRUCTURE)
+
+1. **Sticky Minimal ASCII Navigation Bar:**
+   - Left: `[ AVADRA ]` wordmark.
+   - Right: `PLAY` (`https://ishatxt.github.io/ascii/`), `DOWNLOAD` (`#download`), `FEATURES` (`#features`), `REALMS` (`#realms`), `GITHUB` (`https://github.com/ishatxt/ascii/`).
+   - Clean mobile menu toggle on small screens.
+
+2. **Hero Section:**
+   - Crisp, responsive **ASCII Art Logo** for `AVADRA` (scales cleanly on mobile without breaking or causing horizontal scroll).
+   - Short, atmospheric tagline: *"A 3D ASCII Wizard Action RPG. Weave blue fire, ride across a living day–night realm, and duel in real time."*
+   - Primary CTA cluster:
+     - **OS-Detected Download Button** (auto-matches Windows / macOS / Linux, or Play Now on mobile)
+     - **Play Live in Browser** → `https://ishatxt.github.io/ascii/`
+     - **GitHub Repo** → `https://github.com/ishatxt/ascii/`
+
+3. **ASCII Showcase Frame (`[ LIVE PREVIEW ]`):**
+   - A clean terminal-bordered showcase viewport featuring an interactive **live mini ASCII blue-fire spell ring animation** (clickable/hoverable to pulse runes) with clean hooks/placeholders so screenshots or gameplay clips can be dropped in easily.
+
+4. **Core Features Section (`#features`):**
+   - 4 crisp box-bordered ASCII cards:
+     - **01 // PURE SPELLCRAFT:** Zero-cooldown wand combos, sweeping 360° blue-fire rings, and scorch shockwaves.
+     - **02 // LIVING REALM (`i++`):** Seamless Morning → Afternoon → Evening → Night cycle, morning god-rays, shimmering ASCII water reflections, and storm lightning.
+     - **03 // MOUNT & FAMILIAR:** Full-speed steerable horse riding and an articulated 3D ASCII Owl soaring overhead.
+     - **04 // MULTIPLAYER REALMS:** Room-code Co-op exploration, Wizard Duels, and Co-op Boss Raids right from the browser.
+
+5. **Realms & Classes Interactive Terminal Tabs (`#realms`):**
+   - Clean ASCII tab switcher letting visitors preview:
+     - **Realms:** `i++ Pilgrimage`, `Verdant Field`, `Cinderwood Hollow`, `Ashfall Courtyard`, `The Obsidian Throne`
+     - **Classes:** `Wizard` (Pure Spellcaster), `Witch` (Pure Spellcaster), `Knight` (Sword-Fighter), `Grim` (Sword-Fighter)
+
+6. **Dedicated Download & Quick-Run Section (`#download`):**
+   - Full OS-detected download panel with tabs for **Windows**, **macOS**, **Linux**, and **Play in Browser**.
+   - Includes a clean **Run from Source** terminal block with a working **one-click Copy button**:
+     ```bash
+     git clone [https://github.com/ishatxt/ascii.git](https://github.com/ishatxt/ascii.git)
+     cd ascii
+     ```
+
+7. **Clean ASCII Footer:**
+   - Direct links to **Play AVADRA** (`https://ishatxt.github.io/ascii/`), **GitHub Repository** (`https://github.com/ishatxt/ascii/`), **Releases** (`https://github.com/ishatxt/ascii/releases`), and **Issues** (`https://github.com/ishatxt/ascii/issues`).
+
+---
+
+### STEP 5: RESPONSIVENESS, POLISH & VERIFICATION
+- Test layout responsiveness for **Desktop (1440px+)**, **Tablet**, and **Mobile (375px)**—zero horizontal overflow on ASCII art or terminal blocks.
+- Ensure keyboard accessibility, clear focus outlines, fast load time, and zero console errors.
+- Confirm existing game files and tests (`node tests/run.mjs`, `node tests/glyphcheck.mjs`) remain 100% untouched and passing.
+- Provide a short summary of all files created, how to preview the homepage locally, and where to paste direct `.exe` / `.dmg` / `.AppImage` release links in `DOWNLOAD_CONFIG`.
