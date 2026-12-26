@@ -1,2533 +1,605 @@
 Format, Clippy & Test
-Run cargo fmt --all -- --check
-  cargo fmt --all -- --check
-  shell: /usr/bin/bash -e {0}
-  env:
-    CARGO_HOME: /home/runner/.cargo
-    CARGO_INCREMENTAL: 0
-    CARGO_TERM_COLOR: always
-    CACHE_ON_FAILURE: false
-Diff in /home/runner/work/wire/wire/crates/wire-daemon/src/admin.rs:896:
-         "slug": slug,
-         "takeover": state.shells.is_takeover(&key),
-     });
--    let _ = socket.send(Message::Text(init_msg.to_string().into())).await;
-+    let _ = socket
-+        .send(Message::Text(init_msg.to_string().into()))
-+        .await;
- 
-     let mut rx = state.shells.subscribe_output(&key);
-     loop {
-Diff in /home/runner/work/wire/wire/crates/wire-daemon/src/admin.rs:953:
-     Json(state.fleet.snapshot().await)
- }
- 
--async fn fleet_token_handler(
--    State(state): State<Arc<AppState>>,
--    headers: HeaderMap,
--) -> Response {
-+async fn fleet_token_handler(State(state): State<Arc<AppState>>, headers: HeaderMap) -> Response {
-     let admin_port = state.config.read().await.admin_port;
-     if let Some(resp) = check_same_origin(&headers, admin_port) {
-         return resp;
-Diff in /home/runner/work/wire/wire/crates/wire-daemon/src/admin.rs:1059:
-     match state.plugins.reload().await {
-         Ok(count) => {
-             state.invalidate_tools_cache().await;
--            Json(json!({ "reloaded": count, "plugins": state.plugins.list().await })).into_response()
-+            Json(json!({ "reloaded": count, "plugins": state.plugins.list().await }))
-+                .into_response()
-         }
-         Err(err) => (
-             StatusCode::INTERNAL_SERVER_ERROR,
-Diff in /home/runner/work/wire/wire/crates/wire-daemon/src/admin.rs:1186:
-     };
- 
-     let state_clone = Arc::clone(&state);
--    let report = replay_trace(&id, &spans, req.dry_run, req.slug.as_deref(), move |route, tool, args| {
--        let st = Arc::clone(&state_clone);
--        async move {
--            let cfg = st.config.read().await.clone();
--            let clean_slug = route
--                .as_deref()
--                .map(|r| r.strip_prefix("d/").unwrap_or(r))
--                .unwrap_or("global");
--            let ctx = if let Some(rc) = cfg.routes.get(clean_slug) {
--                ToolContext {
--                    scope: AccessScope::Jailed {
--                        slug: clean_slug.to_string(),
--                        root: rc.path.clone(),
--                    },
--                    sensitive_mode: rc.sensitive_mode.unwrap_or(cfg.sensitive_mode),
--                    read_only: rc.read_only,
--                    sandbox: rc.sandbox,
--                    route_label: format!("d/{clean_slug}"),
--                    undo: Some(Arc::clone(&st.undo)),
--                    guard: Some(Arc::clone(&st.guard)),
--                    shells: Some(Arc::clone(&st.shells)),
--                    tasks: Some(Arc::clone(&st.tasks)),
--                    system: Some(st.system.clone()),
--                    index: Some(Arc::clone(&st.index)),
--                    delta: Some(Arc::clone(&st.delta)),
--                }
--            } else {
--                ToolContext {
--                    scope: AccessScope::Global {
--                        root: cfg.default_root,
--                        allow_all_partitions: cfg.allow_all_partitions,
--                    },
--                    sensitive_mode: cfg.sensitive_mode,
--                    read_only: false,
--                    sandbox: true,
--                    route_label: "global".to_string(),
--                    undo: Some(Arc::clone(&st.undo)),
--                    guard: Some(Arc::clone(&st.guard)),
--                    shells: Some(Arc::clone(&st.shells)),
--                    tasks: Some(Arc::clone(&st.tasks)),
--                    system: Some(st.system.clone()),
--                    index: Some(Arc::clone(&st.index)),
--                    delta: Some(Arc::clone(&st.delta)),
--                }
--            };
--            call_tool_detailed(&ctx, &tool, &args)
--                .await
--                .map(|_| ())
--                .map_err(|e| e.to_string())
--        }
--    })
-+    let report = replay_trace(
-+        &id,
-+        &spans,
-+        req.dry_run,
-+        req.slug.as_deref(),
-+        move |route, tool, args| {
-+            let st = Arc::clone(&state_clone);
-+            async move {
-+                let cfg = st.config.read().await.clone();
-+                let clean_slug = route
-+                    .as_deref()
-+                    .map(|r| r.strip_prefix("d/").unwrap_or(r))
-+                    .unwrap_or("global");
-+                let ctx = if let Some(rc) = cfg.routes.get(clean_slug) {
-+                    ToolContext {
-+                        scope: AccessScope::Jailed {
-+                            slug: clean_slug.to_string(),
-+                            root: rc.path.clone(),
-+                        },
-+                        sensitive_mode: rc.sensitive_mode.unwrap_or(cfg.sensitive_mode),
-+                        read_only: rc.read_only,
-+                        sandbox: rc.sandbox,
-+                        route_label: format!("d/{clean_slug}"),
-+                        undo: Some(Arc::clone(&st.undo)),
-+                        guard: Some(Arc::clone(&st.guard)),
-+                        shells: Some(Arc::clone(&st.shells)),
-+                        tasks: Some(Arc::clone(&st.tasks)),
-+                        system: Some(st.system.clone()),
-+                        index: Some(Arc::clone(&st.index)),
-+                        delta: Some(Arc::clone(&st.delta)),
-+                    }
-+                } else {
-+                    ToolContext {
-+                        scope: AccessScope::Global {
-+                            root: cfg.default_root,
-+                            allow_all_partitions: cfg.allow_all_partitions,
-+                        },
-+                        sensitive_mode: cfg.sensitive_mode,
-+                        read_only: false,
-+                        sandbox: true,
-+                        route_label: "global".to_string(),
-+                        undo: Some(Arc::clone(&st.undo)),
-+                        guard: Some(Arc::clone(&st.guard)),
-+                        shells: Some(Arc::clone(&st.shells)),
-+                        tasks: Some(Arc::clone(&st.tasks)),
-+                        system: Some(st.system.clone()),
-+                        index: Some(Arc::clone(&st.index)),
-+                        delta: Some(Arc::clone(&st.delta)),
-+                    }
-+                };
-+                call_tool_detailed(&ctx, &tool, &args)
-+                    .await
-+                    .map(|_| ())
-+                    .map_err(|e| e.to_string())
-+            }
-+        },
-+    )
-     .await;
- 
-     Json(report).into_response()
-Diff in /home/runner/work/wire/wire/crates/wire-daemon/src/main.rs:24:
- use tracing_subscriber::EnvFilter;
- use wire_auth::{AuthStore, SECRET_CF_TOKEN, SECRET_NGROK_TOKEN};
- use wire_core::{
--    default_config_dir, default_config_path, is_valid_slug, load_config, save_config,
--    RouteConfig, TunnelConfig, TunnelMode, UndoStore, WireConfig, DEFAULT_ADMIN_PORT,
--    DEFAULT_BIND, DEFAULT_MCP_PORT,
-+    default_config_dir, default_config_path, is_valid_slug, load_config, save_config, RouteConfig,
-+    TunnelConfig, TunnelMode, UndoStore, WireConfig, DEFAULT_ADMIN_PORT, DEFAULT_BIND,
-+    DEFAULT_MCP_PORT,
- };
- use wire_mesh::{ensure_node_identity, start_quic_listener};
- use wire_trace::{replay_trace, TraceRecorder};
-Diff in /home/runner/work/wire/wire/crates/wire-daemon/src/main.rs:927:
-             let info = mgr.install(&wasm, &manifest).await?;
-             println!("installed plugin {} -> tool {}", info.name, info.tool_name);
-         }
--        PluginCmd::Toggle { name } => {
--            match mgr.toggle(&name).await? {
--                Some(info) => println!(
--                    "plugin {} is now {}",
--                    info.name,
--                    if info.enabled { "enabled" } else { "disabled" }
--                ),
--                None => bail!("plugin '{name}' not found"),
--            }
--        }
-+        PluginCmd::Toggle { name } => match mgr.toggle(&name).await? {
-+            Some(info) => println!(
-+                "plugin {} is now {}",
-+                info.name,
-+                if info.enabled { "enabled" } else { "disabled" }
-+            ),
-+            None => bail!("plugin '{name}' not found"),
-+        },
-         PluginCmd::Remove { name } => {
-             if mgr.remove(&name).await? {
-                 println!("removed plugin '{name}'");
-Diff in /home/runner/work/wire/wire/crates/wire-daemon/src/main.rs:960:
-             for t in traces {
-                 println!(
-                     "{}  spans={}  total={}us  avg={}us  hits={}  errs={}",
--                    t.session_id,
--                    t.span_count,
--                    t.total_us,
--                    t.avg_us,
--                    t.cache_hits,
--                    t.error_count
-+                    t.session_id, t.span_count, t.total_us, t.avg_us, t.cache_hits, t.error_count
-                 );
-             }
-         }
-Diff in /home/runner/work/wire/wire/crates/wire-daemon/src/server.rs:128:
-         index: Some(Arc::clone(&state.index)),
-         delta: Some(Arc::clone(&state.delta)),
-     };
--    handle_mcp_rpc(&state, &body, &required_scope, ctx, auth_us, bearer.as_deref()).await
-+    handle_mcp_rpc(
-+        &state,
-+        &body,
-+        &required_scope,
-+        ctx,
-+        auth_us,
-+        bearer.as_deref(),
-+    )
-+    .await
- }
- 
- async fn mcp_node_handler(
-Diff in /home/runner/work/wire/wire/crates/wire-daemon/src/server.rs:371:
-         .and_then(Value::as_str)
-         .unwrap_or("default")
-         .to_string();
--    let bytes_in = serde_json::to_vec(args).map(|b| b.len() as u64).unwrap_or(0);
-+    let bytes_in = serde_json::to_vec(args)
-+        .map(|b| b.len() as u64)
-+        .unwrap_or(0);
- 
-     // Optional `@node` fleet target routing
-     if let Some(target_node) = parse_target_arg(args.get("target").and_then(Value::as_str)) {
-Diff in /home/runner/work/wire/wire/crates/wire-daemon/src/server.rs:378:
-         let Some(peer) = state.fleet.resolve_node(&target_node).await else {
--            return rpc_error(id, -32004, &format!("fleet node '@{target_node}' not found"));
-+            return rpc_error(
-+                id,
-+                -32004,
-+                &format!("fleet node '@{target_node}' not found"),
-+            );
-         };
-         let mut clean_args = args.clone();
-         if let Some(obj) = clean_args.as_object_mut() {
-Diff in /home/runner/work/wire/wire/crates/wire-daemon/src/state.rs:73:
-         let fleet = Arc::new(FleetRegistry::new("local", local_addr));
-         let plugins_dir = base_dir.join("plugins");
-         let plugins = Arc::new(
--            PluginManager::new(plugins_dir)
--                .expect("failed to initialize WASM plugin engine"),
-+            PluginManager::new(plugins_dir).expect("failed to initialize WASM plugin engine"),
-         );
-         let tracer = Arc::new(TraceRecorder::new(base_dir.join("traces")));
- 
-Diff in /home/runner/work/wire/wire/crates/wire-index/src/ast.rs:109:
- ) -> Result<(SymbolEntry, String), String> {
-     let symbols = extract_symbols(path, content);
-     let Some(sym) = symbols.into_iter().find(|s| s.name == symbol_name) else {
--        return Err(format!("symbol '{symbol_name}' not found in {}", path.display()));
-+        return Err(format!(
-+            "symbol '{symbol_name}' not found in {}",
-+            path.display()
-+        ));
-     };
- 
-     let trailing_nl = content.ends_with('\n');
-Diff in /home/runner/work/wire/wire/crates/wire-index/src/ast.rs:437:
- "#;
-         let path = Path::new("server.rs");
-         let syms = extract_symbols(path, code);
--        assert!(syms.iter().any(|s| s.kind == SymbolKind::Struct && s.name == "Server"));
--        assert!(syms.iter().any(|s| s.kind == SymbolKind::Fn && s.name == "start"));
-+        assert!(syms
-+            .iter()
-+            .any(|s| s.kind == SymbolKind::Struct && s.name == "Server"));
-+        assert!(syms
-+            .iter()
-+            .any(|s| s.kind == SymbolKind::Fn && s.name == "start"));
- 
-         let (_sym, span) = read_symbol_span(path, code, "start").unwrap();
-         assert!(span.contains("pub fn start"));
-Diff in /home/runner/work/wire/wire/crates/wire-index/src/ast.rs:445:
- 
--        let (_sym, updated) =
--            replace_symbol_body(path, code, "start", "    pub fn start(&self) -> u16 {\n        8080\n    }").unwrap();
-+        let (_sym, updated) = replace_symbol_body(
-+            path,
-+            code,
-+            "start",
-+            "    pub fn start(&self) -> u16 {\n        8080\n    }",
-+        )
-+        .unwrap();
-         assert!(updated.contains("8080"));
-         assert!(updated.contains("pub struct Server"));
-     }
-Diff in /home/runner/work/wire/wire/crates/wire-index/src/ast.rs:459:
- 
-         let ts = "export interface Config {\n  port: number;\n}\nexport async function boot(c: Config) {\n  return c.port;\n}\n";
-         let ts_syms = extract_symbols(Path::new("main.ts"), ts);
--        assert!(ts_syms.iter().any(|s| s.kind == SymbolKind::Interface && s.name == "Config"));
--        assert!(ts_syms.iter().any(|s| s.kind == SymbolKind::Fn && s.name == "boot"));
-+        assert!(ts_syms
-+            .iter()
-+            .any(|s| s.kind == SymbolKind::Interface && s.name == "Config"));
-+        assert!(ts_syms
-+            .iter()
-+            .any(|s| s.kind == SymbolKind::Fn && s.name == "boot"));
-     }
- }
- 
-Diff in /home/runner/work/wire/wire/crates/wire-index/src/hybrid.rs:180:
-         }
-     }
- 
--    let max_abs = acc
--        .iter()
--        .fold(0.0_f32, |m, &v| m.max(v.abs()))
--        .max(1e-6);
-+    let max_abs = acc.iter().fold(0.0_f32, |m, &v| m.max(v.abs())).max(1e-6);
-     let mut out = [0_i8; VEC_DIM];
-     for i in 0..VEC_DIM {
-         out[i] = ((acc[i] / max_abs) * 127.0).round().clamp(-127.0, 127.0) as i8;
-Diff in /home/runner/work/wire/wire/crates/wire-index/src/lib.rs:3:
- pub mod trigram;
- 
- pub use ast::{
--    extract_symbols, format_ast_map, read_symbol_span, replace_symbol_body, SymbolEntry,
--    SymbolKind,
-+    extract_symbols, format_ast_map, read_symbol_span, replace_symbol_body, SymbolEntry, SymbolKind,
- };
- pub use hybrid::{embed_i8_256, HybridHit, HybridIndex, SearchChunk};
- pub use trigram::{IndexManager, IndexStats, TrigramHit, TrigramIndex};
-Diff in /home/runner/work/wire/wire/crates/wire-index/src/trigram.rs:244:
-     pub fn documents(&self) -> Vec<(String, String)> {
-         self.docs
-             .iter()
--            .filter_map(|s| s.as_ref().map(|d| (d.rel_path.clone(), d.raw_content.clone())))
-+            .filter_map(|s| {
-+                s.as_ref()
-+                    .map(|d| (d.rel_path.clone(), d.raw_content.clone()))
-+            })
-             .collect()
-     }
- 
-Diff in /home/runner/work/wire/wire/crates/wire-index/src/trigram.rs:472:
-         let dir = tempdir().unwrap();
-         let mut body = String::new();
-         for i in 0..2000 {
--            body.push_str(&format!("pub fn generated_worker_{i}() -> usize {{ {i} }}\n"));
-+            body.push_str(&format!(
-+                "pub fn generated_worker_{i}() -> usize {{ {i} }}\n"
-+            ));
-         }
-         body.push_str("pub fn ultra_unique_needle_symbol() -> u32 { 42 }\n");
-         let file = dir.path().join("big.rs");
-Diff in /home/runner/work/wire/wire/crates/wire-index/src/trigram.rs:479:
-         fs::write(&file, &body).unwrap();
--        fs::write(dir.path().join(".env"), "SECRET=ultra_unique_needle_symbol\n").unwrap();
-+        fs::write(
-+            dir.path().join(".env"),
-+            "SECRET=ultra_unique_needle_symbol\n",
-+        )
-+        .unwrap();
- 
-         let mut idx = TrigramIndex::new(dir.path().to_path_buf(), SensitiveMode::Strict);
-         idx.build_full();
-Diff in /home/runner/work/wire/wire/crates/wire-index/src/trigram.rs:488:
-         let elapsed = start.elapsed();
-         assert_eq!(hits.len(), 1);
-         assert_eq!(hits[0].path, "big.rs");
--        assert!(elapsed.as_millis() < 50, "trigram search too slow: {elapsed:?}");
-+        assert!(
-+            elapsed.as_millis() < 50,
-+            "trigram search too slow: {elapsed:?}"
-+        );
- 
-         // Incremental update
-         fs::write(&file, "pub fn replaced_target_symbol() {}\n").unwrap();
-Diff in /home/runner/work/wire/wire/crates/wire-mesh/src/fleet.rs:74:
-     if raw.is_empty() {
-         return None;
-     }
--    let normalized = raw.strip_prefix('@').unwrap_or(raw).trim().to_ascii_lowercase();
-+    let normalized = raw
-+        .strip_prefix('@')
-+        .unwrap_or(raw)
-+        .trim()
-+        .to_ascii_lowercase();
-     if normalized.is_empty() || normalized == "local" || normalized == "self" {
-         return None;
-     }
-Diff in /home/runner/work/wire/wire/crates/wire-mesh/src/fleet.rs:309:
-     #[test]
-     fn parse_target_arg_strips_at_prefix_and_ignores_local() {
-         assert_eq!(parse_target_arg(Some("@vps")), Some("vps".to_string()));
--        assert_eq!(parse_target_arg(Some("Desktop")), Some("desktop".to_string()));
-+        assert_eq!(
-+            parse_target_arg(Some("Desktop")),
-+            Some("desktop".to_string())
-+        );
-         assert_eq!(parse_target_arg(Some("@local")), None);
-         assert_eq!(parse_target_arg(Some("")), None);
-         assert_eq!(parse_target_arg(None), None);
-Diff in /home/runner/work/wire/wire/crates/wire-mesh/src/fleet.rs:321:
-         let tok = reg.issue_token(300).await;
-         assert!(tok.token.starts_with("wjoin_"));
-         assert!(reg.consume_token(&tok.token).await);
--        assert!(!reg.consume_token(&tok.token).await, "token must be single-use");
-+        assert!(
-+            !reg.consume_token(&tok.token).await,
-+            "token must be single-use"
-+        );
- 
-         let node = reg
-             .upsert_node(
-Diff in /home/runner/work/wire/wire/crates/wire-mesh/src/quic.rs:64:
-         let key = std::fs::read(&key_path).context("read mesh key")?;
-         (cert, key)
-     } else {
--        let generated = generate_simple_self_signed(vec![
--            "wire.local".to_string(),
--            "localhost".to_string(),
--        ])
--        .context("generate self-signed mesh cert")?;
-+        let generated =
-+            generate_simple_self_signed(vec!["wire.local".to_string(), "localhost".to_string()])
-+                .context("generate self-signed mesh cert")?;
-         let cert = generated.cert.der().to_vec();
-         let key = generated.key_pair.serialize_der();
- 
-Diff in /home/runner/work/wire/wire/crates/wire-tools/src/lib.rs:731:
-                 let snippet = redact_secrets(&h.snippet, ctx.sensitive_mode);
-                 out.push_str(&format!(
-                     "### {}:{}..{} (score {:.3}, bm25 {:.3}, vec {:.3})\n{}\n\n",
--                    h.path, h.start_line, h.end_line, h.score, h.bm25_score, h.vector_score, snippet
-+                    h.path,
-+                    h.start_line,
-+                    h.end_line,
-+                    h.score,
-+                    h.bm25_score,
-+                    h.vector_score,
-+                    snippet
-                 ));
-             }
-             Ok(ToolOutcome {
-Diff in /home/runner/work/wire/wire/crates/wire-tools/src/lib.rs:880:
-             if meta.len() > 256 * 1024 {
-                 continue;
-             }
--            let Ok(bytes) = std::fs::read(p) else { continue };
-+            let Ok(bytes) = std::fs::read(p) else {
-+                continue;
-+            };
-             if fs_ops::is_likely_binary(&bytes) {
-                 continue;
-             }
-Diff in /home/runner/work/wire/wire/crates/wire-trace/src/recorder.rs:96:
-         if !path.exists() {
-             return Ok(Vec::new());
-         }
--        let file = std::fs::File::open(&path)
--            .with_context(|| format!("open trace {}", path.display()))?;
-+        let file =
-+            std::fs::File::open(&path).with_context(|| format!("open trace {}", path.display()))?;
-         let reader = std::io::BufReader::new(file);
-         let mut spans = Vec::new();
-         for line in reader.lines() {
-Diff in /home/runner/work/wire/wire/crates/wire-wasm/src/runtime.rs:170:
-             .with_context(|| format!("read manifest {}", manifest_src.display()))?;
-         let manifest: PluginManifest = serde_json::from_str(&raw_manifest)
-             .with_context(|| format!("parse manifest {}", manifest_src.display()))?;
--        let bytes = std::fs::read(wasm_src)
--            .with_context(|| format!("read wasm {}", wasm_src.display()))?;
-+        let bytes =
-+            std::fs::read(wasm_src).with_context(|| format!("read wasm {}", wasm_src.display()))?;
- 
-         // Validate module before copying.
--        let module = Module::new(&self.engine, &bytes)
--            .context("validate WASM bytecode before install")?;
-+        let module =
-+            Module::new(&self.engine, &bytes).context("validate WASM bytecode before install")?;
- 
-         let safe_name: String = manifest
-             .name
-Diff in /home/runner/work/wire/wire/crates/wire-wasm/src/runtime.rs:287:
-     /// - `wire_alloc(size: i32) -> i32`
-     /// - `wire_call(ptr: i32, len: i32) -> i64` (high 32 bits = out ptr, low 32 bits = out len)
-     pub async fn call_plugin_tool(&self, tool_name: &str, args: &Value) -> Result<Value> {
--        let plugin_name = tool_name
--            .strip_prefix("wasm_")
--            .unwrap_or(tool_name);
-+        let plugin_name = tool_name.strip_prefix("wasm_").unwrap_or(tool_name);
-         let (module, fuel_limit, max_mem) = {
-             let map = self.plugins.read().await;
-             let plugin = map
-Diff in /home/runner/work/wire/wire/crates/wire-wasm/src/runtime.rs:375:
-     memory
-         .read(&store, out_ptr, &mut out_buf)
-         .context("read JSON output from WASM memory")?;
--    let value: Value = serde_json::from_slice(&out_buf)
--        .context("WASM plugin returned invalid JSON")?;
-+    let value: Value =
-+        serde_json::from_slice(&out_buf).context("WASM plugin returned invalid JSON")?;
-     Ok(value)
- }
- 
-Diff in /home/runner/work/wire/wire/crates/wire-wasm/src/runtime.rs:406:
-         0x00, 0x61, 0x73, 0x6d, // magic "\0asm"
-         0x01, 0x00, 0x00, 0x00, // version 1
-         // Type section (id=1, size=12)
--        0x01, 0x0c, 0x02,
--        0x60, 0x01, 0x7f, 0x01, 0x7f, // (i32)->i32
-+        0x01, 0x0c, 0x02, 0x60, 0x01, 0x7f, 0x01, 0x7f, // (i32)->i32
-         0x60, 0x02, 0x7f, 0x7f, 0x01, 0x7e, // (i32,i32)->i64
-         // Function section (id=3, size=3)
--        0x03, 0x03, 0x02, 0x00, 0x01,
--        // Memory section (id=5, size=3)
--        0x05, 0x03, 0x01, 0x00, 0x01,
--        // Export section (id=7, size=35)
--        0x07, 0x23, 0x03,
--        0x06, b'm', b'e', b'm', b'o', b'r', b'y', 0x02, 0x00,
--        0x0a, b'w', b'i', b'r', b'e', b'_', b'a', b'l', b'l', b'o', b'c', 0x00, 0x00,
--        0x09, b'w', b'i', b'r', b'e', b'_', b'c', b'a', b'l', b'l', 0x00, 0x01,
--        // Code section (id=10, size=19)
--        0x0a, 0x13, 0x02,
--        // func 0: wire_alloc -> i32.const 0; end
-+        0x03, 0x03, 0x02, 0x00, 0x01, // Memory section (id=5, size=3)
-+        0x05, 0x03, 0x01, 0x00, 0x01, // Export section (id=7, size=35)
-+        0x07, 0x23, 0x03, 0x06, b'm', b'e', b'm', b'o', b'r', b'y', 0x02, 0x00, 0x0a, b'w', b'i',
-+        b'r', b'e', b'_', b'a', b'l', b'l', b'o', b'c', 0x00, 0x00, 0x09, b'w', b'i', b'r', b'e',
-+        b'_', b'c', b'a', b'l', b'l', 0x00, 0x01, // Code section (id=10, size=19)
-+        0x0a, 0x13, 0x02, // func 0: wire_alloc -> i32.const 0; end
-         0x04, 0x00, 0x41, 0x00, 0x0b,
-         // func 1: wire_call -> ((ptr as u64) << 32) | (len as u64)
--        0x0c, 0x00,
--        0x20, 0x00, // local.get 0
--        0xad,       // i64.extend_i32_u
-+        0x0c, 0x00, 0x20, 0x00, // local.get 0
-+        0xad, // i64.extend_i32_u
-         0x42, 0x20, // i64.const 32
--        0x86,       // i64.shl
-+        0x86, // i64.shl
-         0x20, 0x01, // local.get 1
--        0xad,       // i64.extend_i32_u
--        0x84,       // i64.or
--        0x0b,       // end
-+        0xad, // i64.extend_i32_u
-+        0x84, // i64.or
-+        0x0b, // end
-     ];
- 
-     #[tokio::test]
-Diff in /home/runner/work/wire/wire/crates/wire-wasm/src/runtime.rs:457:
-         assert!(mgr.has_enabled_tool("wasm_echo").await);
- 
-         let payload = serde_json::json!({ "hello": "wire", "n": 42 });
--        let out = mgr.call_plugin_tool("wasm_echo", &payload).await.expect("exec");
-+        let out = mgr
-+            .call_plugin_tool("wasm_echo", &payload)
-+            .await
-+            .expect("exec");
-         assert_eq!(out, payload);
- 
-         // Fuel exhaustion enforcement
-Error: Process completed with exit code 1.
-Run cargo check --workspace --all-targets
-warning: unused workspace dependency `base64`
-  --> Cargo.toml:28:1
-   |
-28 | base64 = "0.22"
-   | ^^^^^^
-   |
-   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
-help: consider removing the workspace dependency `base64`
-warning: workspace (manifest) generated 1 warning
-    Updating crates.io index
-     Locking 352 packages to highest compatible versions
-      Adding aes-gcm v0.10.3 (available: v0.11.1)
-      Adding argon2 v0.5.3 (available: v0.6.0)
-      Adding dirs v6.0.0 (available: v7.0.0)
-      Adding generic-array v0.14.7 (available: v0.14.9)
-      Adding lru v0.12.5 (available: v0.19.2)
-      Adding matchit v0.8.4 (available: v0.8.6)
-      Adding mimalloc v0.1.52 (available: v3.7.3)
-      Adding notify v7.0.0 (available: v9.0.1)
-      Adding rand v0.8.8 (available: v0.10.5)
-      Adding rcgen v0.13.2 (available: v0.14.12)
-      Adding reqwest v0.12.28 (available: v0.13.5)
-      Adding sha2 v0.10.9 (available: v0.11.3)
-      Adding sysinfo v0.33.1 (available: v0.40.5)
-      Adding toml v0.8.23 (available: v1.2.3+spec-1.1.0)
-      Adding tower-http v0.6.11 (available: v0.7.1)
-      Adding wasmi v0.40.0 (available: v2.0.6)
-      Adding windows-sys v0.59.0 (available: v0.101.0)
- Downloading crates ...
-  Downloaded base64 v0.23.1
-  Downloaded clap_derive v4.6.9
-  Downloaded crc32fast v1.5.6
-  Downloaded filetime v0.2.30
-  Downloaded getrandom v0.4.4
-  Downloaded aead v0.5.2
-  Downloaded aes v0.8.4
-  Downloaded aes-gcm v0.10.3
-  Downloaded anstyle v1.0.15
-  Downloaded anstyle-query v1.1.6
-  Downloaded arboard v3.7.0
-  Downloaded async-compression v0.4.55
-  Downloaded subtle v2.6.1
-  Downloaded opaque-debug v0.3.1
-  Downloaded adler2 v2.0.1
-  Downloaded aho-corasick v1.1.5
-  Downloaded allocator-api2 v0.2.22
-  Downloaded anstream v1.0.1
-  Downloaded anstyle-parse v1.0.1
-  Downloaded anyhow v1.0.105
-  Downloaded argon2 v0.5.3
-  Downloaded arrayvec v0.7.9
-  Downloaded atomic-waker v1.1.2
-  Downloaded autocfg v1.5.2
-  Downloaded axum v0.8.9
-  Downloaded axum-core v0.5.6
-  Downloaded base64 v0.22.1
-  Downloaded base64ct v1.8.3
-  Downloaded bitflags v2.13.2
-  Downloaded blake2 v0.10.6
-  Downloaded blake3 v1.8.9
-  Downloaded block-buffer v0.10.4
-  Downloaded bytemuck v1.25.2
-  Downloaded byteorder-lite v0.1.0
-  Downloaded bytes v1.12.2
-  Downloaded cfg-if v1.0.5
-  Downloaded cfg_aliases v0.2.2
-  Downloaded chacha20 v0.10.2
-  Downloaded clap_lex v1.1.2
-  Downloaded colorchoice v1.0.6
-  Downloaded cpufeatures v0.2.17
-  Downloaded deranged v0.5.9
-  Downloaded dirs v6.0.0
-  Downloaded dirs-sys v0.5.0
-  Downloaded displaydoc v0.2.7
-  Downloaded fsevent-sys v4.1.0
-  Downloaded futures-core v0.3.34
-  Downloaded futures-macro v0.3.34
-  Downloaded futures-task v0.3.34
-  Downloaded ghash v0.5.1
-  Downloaded heck v0.5.0
-  Downloaded http-body v1.1.0
-  Downloaded httpdate v1.0.4
-  Downloaded stable_deref_trait v1.2.1
-  Downloaded string-interner v0.18.0
-  Downloaded thread_local v1.1.10
-  Downloaded time-core v0.1.9
-  Downloaded tokio-macros v2.7.2
-  Downloaded tokio-rustls v0.26.6
-  Downloaded tower-service v0.3.3
-  Downloaded universal-hash v0.5.1
-  Downloaded utf8parse v0.2.2
-  Downloaded walkdir v2.5.1
-  Downloaded wasmi_collections v0.40.0
-  Downloaded idna_adapter v1.2.2
-  Downloaded inout v0.1.4
-  Downloaded instant v0.1.13
-  Downloaded itoa v1.0.19
-  Downloaded lazy_static v1.5.1
-  Downloaded lru v0.12.5
-  Downloaded lru-slab v0.1.3
-  Downloaded matchers v0.2.0
-  Downloaded bstr v1.14.0
-  Downloaded cc v1.16.0
-  Downloaded cipher v0.4.4
-  Downloaded compression-codecs v0.4.50
-  Downloaded compression-core v0.4.34
-  Downloaded constant_time_eq v0.6.2
-  Downloaded core-foundation-sys v0.8.7
-  Downloaded crossbeam-deque v0.8.8
-  Downloaded crossbeam-epoch v0.9.21
-  Downloaded crossbeam-utils v0.8.23
-  Downloaded crypto-common v0.1.7
-  Downloaded ctr v0.9.2
-  Downloaded data-encoding v2.11.1
-  Downloaded digest v0.10.7
-  Downloaded dispatch2 v0.3.1
-  Downloaded downcast-rs v1.2.1
-  Downloaded either v1.19.0
-  Downloaded equivalent v1.0.3
-  Downloaded errno v0.3.15
-  Downloaded fastrand v2.5.0
-  Downloaded fax v0.2.7
-  Downloaded fdeflate v0.3.7
-  Downloaded foldhash v0.1.5
-  Downloaded form_urlencoded v1.2.3
-  Downloaded futures-channel v0.3.34
-  Downloaded futures-sink v0.3.34
-  Downloaded generic-array v0.14.7
-  Downloaded getrandom v0.2.17
-  Downloaded globset v0.4.22
-  Downloaded http-body-util v0.1.5
-  Downloaded hyper-rustls v0.27.11
-  Downloaded iana-time-zone v0.1.65
-  Downloaded spin v0.9.9
-  Downloaded strsim v0.11.1
-  Downloaded sync_wrapper v1.0.3
-  Downloaded synstructure v0.14.0
-  Downloaded tempfile v3.27.0
-  Downloaded thiserror-impl v2.0.24
-  Downloaded tinystr v0.8.5
-  Downloaded tokio-stream v0.1.19
-  Downloaded tokio-tungstenite v0.29.0
-  Downloaded toml_datetime v0.6.11
-  Downloaded toml_write v0.1.2
-  Downloaded tower-layer v0.3.3
-  Downloaded try-lock v0.2.5
-  Downloaded untrusted v0.9.0
-  Downloaded utf8_iter v1.1.0
-  Downloaded utf_types v1.0.0
-  Downloaded version_check v0.9.5
-  Downloaded want v0.3.2
-  Downloaded wasmi_core v0.40.0
-  Downloaded yoke-derive v0.8.4
-  Downloaded zerofrom v0.1.8
-  Downloaded zerofrom-derive v0.1.8
-  Downloaded zeroize v1.9.2
-  Downloaded zerovec-derive v0.11.7
-  Downloaded ipnet v2.12.3
-  Downloaded is_terminal_polyfill v1.70.2
-  Downloaded matchit v0.8.4
-  Downloaded mimalloc v0.1.52
-  Downloaded mime v0.3.18
-  Downloaded objc2-encode v4.1.0
-  Downloaded objc2-io-surface v0.3.2
-  Downloaded once_cell v1.21.4
-  Downloaded option-ext v0.2.0
-  Downloaded chrono v0.4.46
-  Downloaded clap v4.6.10
-  Downloaded find-msvc-tools v0.1.18
-  Downloaded flate2 v1.1.11
-  Downloaded getrandom v0.3.4
-  Downloaded half v2.7.1
-  Downloaded hashbrown v0.15.5
-  Downloaded http v1.6.0
-  Downloaded httparse v1.10.1
-  Downloaded hyper-util v0.1.22
-  Downloaded icu_collections v2.4.0
-  Downloaded icu_locale_core v2.4.0
-  Downloaded icu_normalizer_data v2.4.0
-  Downloaded socket2 v0.6.7
-  Downloaded thiserror v2.0.24
-  Downloaded tinyvec v1.13.3
-  Downloaded toml v0.8.23
-  Downloaded tracing v0.1.45
-  Downloaded tracing-attributes v0.1.32
-  Downloaded tracing-log v0.2.0
-  Downloaded unicode-ident v1.0.27
-  Downloaded wasmi_ir v0.40.0
-  Downloaded weezl v0.1.12
-  Downloaded writeable v0.6.4
-  Downloaded yasna v0.5.2
-  Downloaded yoke v0.8.4
-  Downloaded zmij v1.0.23
-  Downloaded zune-core v0.5.6
-  Downloaded litemap v0.8.3
-  Downloaded memchr v2.8.4
-  Downloaded miniz_oxide v0.8.9
-  Downloaded clap_builder v4.6.10
-  Downloaded futures-util v0.3.34
-  Downloaded hashbrown v0.17.2
-  Downloaded hyper v1.13.1
-  Downloaded tracing-core v0.1.37
-  Downloaded tungstenite v0.29.0
-  Downloaded url v2.5.9
-  Downloaded uuid v1.30.0
-  Downloaded icu_provider v2.4.0
-  Downloaded ignore v0.4.35
-  Downloaded log v0.4.35
-  Downloaded objc2-foundation v0.3.2
-  Downloaded regex v1.13.2
-  Downloaded icu_normalizer v2.4.0
-  Downloaded tiff v0.11.3
-  Downloaded toml_edit v0.22.27
-  Downloaded tower v0.5.3
-  Downloaded typenum v1.20.1
-  Downloaded zerotrie v0.2.5
-  Downloaded indexmap v2.15.0
-  Downloaded regex-automata v0.4.19
-  Downloaded same-file v1.0.6
-  Downloaded serde v1.0.230
-  Downloaded serde_spanned v0.6.9
-  Downloaded serde_urlencoded v0.7.1
-  Downloaded sha1 v0.10.7
-  Downloaded shlex v2.0.1
-  Downloaded simd-adler32 v0.3.10
-  Downloaded slab v0.4.12
-  Downloaded smallvec v1.16.7
-  Downloaded notify v7.0.0
-  Downloaded notify-types v1.0.1
-  Downloaded nu-ansi-term v0.50.3
-  Downloaded ppv-lite86 v0.2.21
-  Downloaded tokio-util v0.7.20
-  Downloaded zerocopy-derive v0.8.66
-  Downloaded zerovec v0.11.9
-  Downloaded icu_properties v2.4.0
-  Downloaded idna v1.1.0
-  Downloaded serde_core v1.0.230
-  Downloaded serde_derive v1.0.230
-  Downloaded serde_path_to_error v0.1.20
-  Downloaded sha2 v0.10.9
-  Downloaded sharded-slab v0.1.7
-  Downloaded signal-hook-registry v1.4.9
-  Downloaded multi-stash v0.2.0
-  Downloaded num-conv v0.2.2
-  Downloaded percent-encoding v2.3.2
-  Downloaded polyval v0.6.2
-  Downloaded potential_utf v0.1.6
-  Downloaded powerfmt v0.2.1
-  Downloaded sysinfo v0.33.1
-  Downloaded tower-http v0.6.11
-  Downloaded webpki-roots v1.0.12
-  Downloaded winnow v0.7.15
-  Downloaded icu_properties_data v2.4.0
-  Downloaded libm v0.2.16
-  Downloaded miniz_oxide v0.9.1
-  Downloaded password-hash v0.5.0
-  Downloaded pem v3.0.6
-  Downloaded pin-project-lite v0.2.19
-  Downloaded proc-macro2 v1.0.109
-  Downloaded tracing-subscriber v0.3.24
-  Downloaded zlib-rs v0.6.10
-  Downloaded zune-jpeg v0.5.19
-  Downloaded mio v1.2.6
-  Downloaded num-traits v0.2.19
-  Downloaded objc2-core-graphics v0.3.2
-  Downloaded time v0.3.55
-  Downloaded wasmi v0.40.0
-  Downloaded wasmparser v0.221.3
-  Downloaded serde_json v1.0.157
-  Downloaded moxcms v0.8.2
-  Downloaded png v0.18.1
-  Downloaded syn v2.0.119
-  Downloaded syn v3.0.10
-  Downloaded zerocopy v0.8.66
-  Downloaded image v0.25.10
-  Downloaded regex-syntax v0.8.12
-  Downloaded objc2-core-foundation v0.3.2
-  Downloaded objc2 v0.6.5
-  Downloaded rand_chacha v0.3.1
-  Downloaded rand_core v0.9.5
-  Downloaded rand_pcg v0.10.3
-  Downloaded objc2-app-kit v0.3.2
-  Downloaded quick-error v2.0.1
-  Downloaded rand_chacha v0.9.0
-  Downloaded rand_core v0.6.4
-  Downloaded rand_core v0.10.1
-  Downloaded rustls-pki-types v1.16.0
-  Downloaded ryu v1.0.23
-  Downloaded libmimalloc-sys v0.1.49
-  Downloaded quinn-udp v0.5.16
-  Downloaded quote v1.0.47
-  Downloaded rustc-hash v2.1.5
-  Downloaded rustversion v1.0.23
-  Downloaded rand v0.8.8
-  Downloaded rayon-core v1.13.0
-  Downloaded rcgen v0.13.2
-  Downloaded quinn v0.11.12
-  Downloaded rand v0.9.5
-  Downloaded rand v0.10.5
-  Downloaded rustls-webpki v0.103.17
-  Downloaded rayon v1.12.0
-  Downloaded reqwest v0.12.28
-  Downloaded quinn-proto v0.11.19
-  Downloaded libc v0.2.192
-  Downloaded rustls v0.23.49
-  Downloaded rustix v1.1.7
-  Downloaded tokio v1.55.0
-  Downloaded pxfm v0.2.4
-  Downloaded ring v0.17.14
-   Compiling proc-macro2 v1.0.109
-   Compiling quote v1.0.47
-   Compiling unicode-ident v1.0.27
-   Compiling libc v0.2.192
-    Checking cfg-if v1.0.5
-    Checking pin-project-lite v0.2.19
-    Checking bytes v1.12.2
-   Compiling version_check v0.9.5
-    Checking getrandom v0.2.17
-    Checking errno v0.3.15
-   Compiling generic-array v0.14.7
-   Compiling syn v3.0.10
-    Checking socket2 v0.6.7
-    Checking signal-hook-registry v1.4.9
-    Checking rand_core v0.6.4
-    Checking mio v1.2.6
-   Compiling shlex v2.0.1
-   Compiling serde_core v1.0.230
-    Checking log v0.4.35
-    Checking typenum v1.20.1
-   Compiling find-msvc-tools v0.1.18
-   Compiling cc v1.16.0
-    Checking memchr v2.8.4
-    Checking subtle v2.6.1
-    Checking itoa v1.0.19
-    Checking crypto-common v0.1.7
-   Compiling serde v1.0.230
-    Checking tracing-core v0.1.37
-    Checking bitflags v2.13.2
-    Checking rand_core v0.10.1
-   Compiling getrandom v0.4.4
-   Compiling autocfg v1.5.2
-   Compiling num-traits v0.2.19
-   Compiling syn v2.0.119
-   Compiling zerocopy v0.8.66
-   Compiling tokio-macros v2.7.2
-   Compiling serde_derive v1.0.230
-    Checking tokio v1.55.0
-   Compiling tracing-attributes v0.1.32
-   Compiling zerocopy-derive v0.8.66
-    Checking tracing v0.1.45
-    Checking cpufeatures v0.2.17
-   Compiling zmij v1.0.23
-   Compiling synstructure v0.14.0
-    Checking block-buffer v0.10.4
-   Compiling serde_json v1.0.157
-    Checking digest v0.10.7
-   Compiling thiserror v2.0.24
-    Checking core-foundation-sys v0.8.7
-   Compiling zerofrom-derive v0.1.8
-   Compiling thiserror-impl v2.0.24
-    Checking once_cell v1.21.4
-    Checking zerofrom v0.1.8
-    Checking iana-time-zone v0.1.65
-   Compiling yoke-derive v0.8.4
-    Checking futures-core v0.3.34
-    Checking stable_deref_trait v1.2.1
-    Checking chrono v0.4.46
-    Checking yoke v0.8.4
-    Checking aho-corasick v1.1.5
-   Compiling rustversion v1.0.23
-    Checking regex-syntax v0.8.12
-    Checking smallvec v1.16.7
-   Compiling zerovec-derive v0.11.7
-    Checking equivalent v1.0.3
-    Checking uuid v1.30.0
-   Compiling displaydoc v0.2.7
-    Checking zerovec v0.11.9
-    Checking regex-automata v0.4.19
-    Checking arrayvec v0.7.9
-   Compiling crc32fast v1.5.6
-   Compiling constant_time_eq v0.6.2
-    Checking ppv-lite86 v0.2.21
-   Compiling ring v0.17.14
-    Checking http v1.6.0
-    Checking adler2 v2.0.1
-    Checking hashbrown v0.17.2
-    Checking simd-adler32 v0.3.10
-    Checking miniz_oxide v0.9.1
-    Checking indexmap v2.15.0
-    Checking sha2 v0.10.9
-    Checking toml_datetime v0.6.11
-    Checking serde_spanned v0.6.9
-   Compiling blake3 v1.8.9
-    Checking slab v0.4.12
-    Checking zeroize v1.9.2
-   Compiling crossbeam-utils v0.8.23
-    Checking winnow v0.7.15
-    Checking foldhash v0.1.5
-    Checking futures-sink v0.3.34
-    Checking toml_write v0.1.2
-    Checking option-ext v0.2.0
-    Checking allocator-api2 v0.2.22
-    Checking hashbrown v0.15.5
-    Checking toml_edit v0.22.27
-    Checking dirs-sys v0.5.0
-    Checking rustls-pki-types v1.16.0
-    Checking flate2 v1.1.11
-    Checking tinystr v0.8.5
-   Compiling crossbeam-epoch v0.9.21
-    Checking utf_types v1.0.0
-    Checking untrusted v0.9.0
-    Checking litemap v0.8.3
-   Compiling httparse v1.10.1
-    Checking writeable v0.6.4
-    Checking icu_locale_core v2.4.0
-    Checking utf8_iter v1.1.0
-    Checking toml v0.8.23
-    Checking dirs v6.0.0
-    Checking lru v0.12.5
-    Checking regex v1.13.2
-    Checking http-body v1.1.0
-    Checking potential_utf v0.1.6
-    Checking zerotrie v0.2.5
-   Compiling futures-macro v0.3.34
-    Checking futures-task v0.3.34
-   Compiling icu_normalizer_data v2.4.0
-   Compiling icu_properties_data v2.4.0
-    Checking percent-encoding v2.3.2
-   Compiling crossbeam-deque v0.8.8
-   Compiling rustix v1.1.7
-    Checking futures-util v0.3.34
-    Checking icu_provider v2.4.0
-    Checking icu_collections v2.4.0
-    Checking sync_wrapper v1.0.3
-    Checking tower-service v0.3.3
-   Compiling rustls v0.23.49
-   Compiling objc2 v0.6.5
-    Checking rustls-webpki v0.103.17
-    Checking wire-core v2.0.0 (/Users/runner/work/wire/wire/crates/wire-core)
-    Checking inout v0.1.4
-   Compiling cfg_aliases v0.2.2
-   Compiling anyhow v1.0.105
-    Checking objc2-encode v4.1.0
-    Checking try-lock v0.2.5
-    Checking fastrand v2.5.0
-   Compiling getrandom v0.3.4
-    Checking tempfile v3.27.0
-    Checking want v0.3.2
-    Checking cipher v0.4.4
-    Checking icu_properties v2.4.0
-    Checking icu_normalizer v2.4.0
-    Checking form_urlencoded v1.2.3
-    Checking rand_chacha v0.3.1
-    Checking universal-hash v0.5.1
-    Checking httpdate v1.0.4
-   Compiling filetime v0.2.30
-    Checking same-file v1.0.6
-    Checking opaque-debug v0.3.1
-    Checking atomic-waker v1.1.2
-   Compiling libm v0.2.16
-    Checking tower-layer v0.3.3
-    Checking hyper v1.13.1
-    Checking polyval v0.6.2
-    Checking walkdir v2.5.1
-    Checking rand v0.8.8
-    Checking idna_adapter v1.2.2
-    Checking objc2-core-foundation v0.3.2
-    Checking futures-channel v0.3.34
-    Checking bstr v1.14.0
-    Checking instant v0.1.13
-   Compiling rayon-core v1.13.0
-    Checking ipnet v2.12.3
-    Checking zune-core v0.5.6
-    Checking compression-core v0.4.34
-    Checking base64 v0.23.1
-    Checking base64 v0.22.1
-    Checking base64ct v1.8.3
-    Checking hyper-util v0.1.22
-    Checking compression-codecs v0.4.50
-    Checking password-hash v0.5.0
-    Checking zune-jpeg v0.5.19
-    Checking globset v0.4.22
-    Checking notify-types v1.0.1
-    Checking rand_core v0.9.5
-    Checking idna v1.1.0
-    Checking ghash v0.5.1
-    Checking tower v0.5.3
-    Checking ctr v0.9.2
-    Checking aes v0.8.4
-   Compiling quinn-udp v0.5.16
-    Checking http-body-util v0.1.5
-    Checking tokio-util v0.7.20
-    Checking half v2.7.1
-    Checking blake2 v0.10.6
-    Checking chacha20 v0.10.2
-    Checking aead v0.5.2
-    Checking fsevent-sys v4.1.0
-    Checking powerfmt v0.2.1
-   Compiling wasmparser v0.221.3
-    Checking downcast-rs v1.2.1
-    Checking ryu v1.0.23
-    Checking fax v0.2.7
-    Checking num-conv v0.2.2
-    Checking weezl v0.1.12
-    Checking deranged v0.5.9
-    Checking quick-error v2.0.1
-    Checking pxfm v0.2.4
-    Checking time-core v0.1.9
-    Checking tiff v0.11.3
-    Checking time v0.3.55
-    Checking serde_urlencoded v0.7.1
-    Checking moxcms v0.8.2
-    Checking wasmi_core v0.40.0
-    Checking rand v0.10.5
-    Checking notify v7.0.0
-    Checking aes-gcm v0.10.3
-    Checking argon2 v0.5.3
-    Checking url v2.5.9
-    Checking rand_chacha v0.9.0
-    Checking ignore v0.4.35
-    Checking async-compression v0.4.55
-    Checking objc2-foundation v0.3.2
-    Checking objc2-core-graphics v0.3.2
-    Checking tokio-rustls v0.26.6
-   Compiling quinn v0.11.12
-    Checking webpki-roots v1.0.12
-    Checking rand_pcg v0.10.3
-    Checking byteorder-lite v0.1.0
-    Checking rustc-hash v2.1.5
-    Checking lru-slab v0.1.3
-    Checking utf8parse v0.2.2
-    Checking bytemuck v1.25.2
-    Checking either v1.19.0
-    Checking tinyvec v1.13.3
-    Checking image v0.25.10
-    Checking objc2-app-kit v0.3.2
-    Checking quinn-proto v0.11.19
-    Checking rayon v1.12.0
-    Checking anstyle-parse v1.0.1
-    Checking hyper-rustls v0.27.11
-    Checking tower-http v0.6.11
-    Checking rand v0.9.5
-    Checking wasmi_ir v0.40.0
-    Checking yasna v0.5.2
-    Checking pem v3.0.6
-    Checking sha1 v0.10.7
-   Compiling libmimalloc-sys v0.1.49
-    Checking is_terminal_polyfill v1.70.2
-    Checking multi-stash v0.2.0
-    Checking colorchoice v1.0.6
-    Checking anstyle v1.0.15
-    Checking wasmi_collections v0.40.0
-    Checking data-encoding v2.11.1
-    Checking anstyle-query v1.1.6
-    Checking spin v0.9.9
-    Checking anstream v1.0.1
-    Checking tungstenite v0.29.0
-    Checking rcgen v0.13.2
-    Checking sysinfo v0.33.1
-    Checking wasmi v0.40.0
-    Checking reqwest v0.12.28
-    Checking arboard v3.7.0
-    Checking wire-index v2.0.0 (/Users/runner/work/wire/wire/crates/wire-index)
-    Checking wire-auth v2.0.0 (/Users/runner/work/wire/wire/crates/wire-auth)
-    Checking wire-sandbox v2.0.0 (/Users/runner/work/wire/wire/crates/wire-sandbox)
-    Checking mime v0.3.18
-    Checking strsim v0.11.1
-    Checking lazy_static v1.5.1
-   Compiling heck v0.5.0
-    Checking clap_lex v1.1.2
-    Checking clap_builder v4.6.10
-   Compiling clap_derive v4.6.9
-    Checking sharded-slab v0.1.7
-    Checking axum-core v0.5.6
-    Checking tokio-tungstenite v0.29.0
-    Checking matchers v0.2.0
-    Checking tracing-log v0.2.0
-    Checking serde_path_to_error v0.1.20
-    Checking thread_local v1.1.10
-    Checking nu-ansi-term v0.50.3
-    Checking matchit v0.8.4
-    Checking tracing-subscriber v0.3.24
-    Checking mimalloc v0.1.52
-    Checking wire-wasm v2.0.0 (/Users/runner/work/wire/wire/crates/wire-wasm)
-    Checking axum v0.8.9
-    Checking clap v4.6.10
-    Checking wire-tools v2.0.0 (/Users/runner/work/wire/wire/crates/wire-tools)
-    Checking wire-tunnel v2.0.0 (/Users/runner/work/wire/wire/crates/wire-tunnel)
-    Checking wire-mesh v2.0.0 (/Users/runner/work/wire/wire/crates/wire-mesh)
-    Checking tokio-stream v0.1.19
-warning: use of deprecated function `rustls::crypto::ring::default_provider`: no support for post-quantum algorithms
-   --> crates/wire-mesh/src/quic.rs:101:35
-    |
-101 |     let _ = rustls::crypto::ring::default_provider().install_default();
-    |                                   ^^^^^^^^^^^^^^^^
-    |
-    = note: `#[warn(deprecated)]` on by default
-
-warning: use of deprecated associated function `rustls::ServerConfig::builder`: use `builder_with_provider()` instead
-   --> crates/wire-mesh/src/quic.rs:106:45
-    |
-106 |     let mut tls_cfg = rustls::ServerConfig::builder()
-    |                                             ^^^^^^^
-
-warning: `wire-mesh` (lib) generated 2 warnings
-    Checking wire-trace v2.0.0 (/Users/runner/work/wire/wire/crates/wire-trace)
-warning: `wire-mesh` (lib test) generated 2 warnings (2 duplicates)
-    Checking wire-daemon v2.0.0 (/Users/runner/work/wire/wire/crates/wire-daemon)
-error[E0034]: multiple applicable items in scope
-   --> crates/wire-daemon/src/admin.rs:423:43
-    |
-423 |     let stream = BroadcastStream::new(rx).filter_map(|res| match res {
-    |                                           ^^^^^^^^^^ multiple `filter_map` found
-    |
-    = note: candidate #1 is defined in an impl of the trait `tokio_stream::StreamExt` for the type `St`
-    = note: candidate #2 is defined in an impl of the trait `futures_util::StreamExt` for the type `T`
-help: disambiguate the method for candidate #1
-    |
-423 ~     let stream = tokio_stream::StreamExt::filter_map(BroadcastStream::new(rx), |res| match res {
-424 +         Ok(ev) => {
-425 +             let event_name = ev.event_name();
-426 +             serde_json::to_string(&ev)
-427 +                 .ok()
-428 +                 .map(|data| Ok(Event::default().event(event_name).data(data)))
-429 +         }
-430 +         Err(_) => None,
-431 ~     });
-    |
-help: disambiguate the method for candidate #2
-    |
-423 ~     let stream = futures_util::StreamExt::filter_map(BroadcastStream::new(rx), |res| match res {
-424 +         Ok(ev) => {
-425 +             let event_name = ev.event_name();
-426 +             serde_json::to_string(&ev)
-427 +                 .ok()
-428 +                 .map(|data| Ok(Event::default().event(event_name).data(data)))
-429 +         }
-430 +         Err(_) => None,
-431 ~     });
-    |
-
-warning: unused variable: `cfg_arg`
- --> crates/wire-daemon/src/service.rs:9:9
-  |
-9 |     let cfg_arg = config_path
-  |         ^^^^^^^ help: if this is intentional, prefix it with an underscore: `_cfg_arg`
-  |
-  = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
-
-For more information about this error, try `rustc --explain E0034`.
-warning: `wire-daemon` (bin "wire") generated 1 warning
-error: could not compile `wire-daemon` (bin "wire") due to 1 previous error; 1 warning emitted
-warning: build failed, waiting for other jobs to finish...
-warning: `wire-daemon` (bin "wire" test) generated 1 warning (1 duplicate)
-error: could not compile `wire-daemon` (bin "wire" test) due to 1 previous error; 1 warning emitted
-warning: unused dependency `tracing`
-  --> crates/wire-sandbox/Cargo.toml:11:1
-   |
-11 | tracing.workspace = true
-   | ^^^^^^^
-   |
-   = note: `cargo::unused_dependencies` is set to `warn` by default
-help: consider removing the dependency on `tracing`
-warning: `wire-sandbox` (manifest) generated 1 warning
-warning: unused dependency `tracing`
-  --> crates/wire-trace/Cargo.toml:14:1
-   |
-14 | tracing.workspace = true
-   | ^^^^^^^
-   |
-   = note: `cargo::unused_dependencies` is set to `warn` by default
-help: consider removing the dependency on `tracing`
-warning: unused dependency `uuid`
-  --> crates/wire-trace/Cargo.toml:15:1
-   |
-15 | uuid.workspace = true
-   | ^^^^
-   |
-help: consider removing the dependency on `uuid`
-warning: `wire-trace` (manifest) generated 2 warnings
-warning: unused dependency `chrono`
-  --> crates/wire-wasm/Cargo.toml:10:1
-   |
-10 | chrono.workspace = true
-   | ^^^^^^
-   |
-   = note: `cargo::unused_dependencies` is set to `warn` by default
-help: consider removing the dependency on `chrono`
-warning: `wire-wasm` (manifest) generated 1 warning
-Error: Process completed with exit code 101.
-Build (wire-linux-amd64.tar.gz)
-failed 34 minutes ago in 1m 24s
-Run cargo build --release --workspace --locked || cargo build --release --workspace
-warning: unused workspace dependency `base64`
-  --> Cargo.toml:28:1
-   |
-28 | base64 = "0.22"
-   | ^^^^^^
-   |
-   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
-help: consider removing the workspace dependency `base64`
-warning: workspace (manifest) generated 1 warning
-    Updating crates.io index
-error: cannot create the lock file /home/runner/work/wire/wire/Cargo.lock because --locked was passed to prevent this
-help: to generate the lock file without accessing the network, remove the --locked flag and use --offline instead.
-warning: unused workspace dependency `base64`
-  --> Cargo.toml:28:1
-   |
-28 | base64 = "0.22"
-   | ^^^^^^
-   |
-   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
-help: consider removing the workspace dependency `base64`
-warning: workspace (manifest) generated 1 warning
-    Updating crates.io index
-     Locking 352 packages to highest compatible versions
-      Adding aes-gcm v0.10.3 (available: v0.11.1)
-      Adding argon2 v0.5.3 (available: v0.6.0)
-      Adding dirs v6.0.0 (available: v7.0.0)
-      Adding generic-array v0.14.7 (available: v0.14.9)
-      Adding lru v0.12.5 (available: v0.19.2)
-      Adding matchit v0.8.4 (available: v0.8.6)
-      Adding mimalloc v0.1.52 (available: v3.7.3)
-      Adding notify v7.0.0 (available: v9.0.1)
-      Adding rand v0.8.8 (available: v0.10.5)
-      Adding rcgen v0.13.2 (available: v0.14.12)
-      Adding reqwest v0.12.28 (available: v0.13.5)
-      Adding sha2 v0.10.9 (available: v0.11.3)
-      Adding sysinfo v0.33.1 (available: v0.40.5)
-      Adding toml v0.8.23 (available: v1.2.3+spec-1.1.0)
-      Adding tower-http v0.6.11 (available: v0.7.1)
-      Adding wasmi v0.40.0 (available: v2.0.6)
-      Adding windows-sys v0.59.0 (available: v0.101.0)
- Downloading crates ...
-  Downloaded strsim v0.11.1
-  Downloaded rustc-hash v2.1.5
-  Downloaded adler2 v2.0.1
-  Downloaded sha2 v0.10.9
-  Downloaded same-file v1.0.6
-  Downloaded serde_spanned v0.6.9
-  Downloaded serde_urlencoded v0.7.1
-  Downloaded scopeguard v1.2.0
-  Downloaded sync_wrapper v1.0.3
-  Downloaded time-core v0.1.9
-  Downloaded shlex v2.0.1
-  Downloaded sha1 v0.10.7
-  Downloaded slab v0.4.12
-  Downloaded rustversion v1.0.23
-  Downloaded serde_path_to_error v0.1.20
-  Downloaded tinystr v0.8.5
-  Downloaded utf_types v1.0.0
-  Downloaded ryu v1.0.23
-  Downloaded subtle v2.6.1
-  Downloaded simd-adler32 v0.3.10
-  Downloaded thiserror v2.0.24
-  Downloaded thread_local v1.1.10
-  Downloaded zerovec-derive v0.11.7
-  Downloaded rustls-pki-types v1.16.0
-  Downloaded signal-hook-registry v1.4.9
-  Downloaded tokio-stream v0.1.19
-  Downloaded stable_deref_trait v1.2.1
-  Downloaded inotify-sys v0.1.8
-  Downloaded synstructure v0.14.0
-  Downloaded serde_core v1.0.230
-  Downloaded spin v0.9.9
-  Downloaded version_check v0.9.5
-  Downloaded base64ct v1.8.3
-  Downloaded cfg_aliases v0.2.2
-  Downloaded socket2 v0.6.7
-  Downloaded universal-hash v0.5.1
-  Downloaded zeroize v1.9.2
-  Downloaded thiserror-impl v2.0.24
-  Downloaded tinyvec v1.13.3
-  Downloaded toml_datetime v0.6.11
-  Downloaded idna_adapter v1.2.2
-  Downloaded serde_derive v1.0.230
-  Downloaded toml_edit v0.22.27
-  Downloaded tokio-macros v2.7.2
-  Downloaded yoke-derive v0.8.4
-  Downloaded lazy_static v1.5.1
-  Downloaded toml_write v0.1.2
-  Downloaded tower-layer v0.3.3
-  Downloaded untrusted v0.9.0
-  Downloaded zerofrom-derive v0.1.8
-  Downloaded tokio-rustls v0.26.6
-  Downloaded toml v0.8.23
-  Downloaded try-lock v0.2.5
-  Downloaded tower-service v0.3.3
-  Downloaded utf8parse v0.2.2
-  Downloaded zerofrom v0.1.8
-  Downloaded multi-stash v0.2.0
-  Downloaded sharded-slab v0.1.7
-  Downloaded want v0.3.2
-  Downloaded mimalloc v0.1.52
-  Downloaded utf8_iter v1.1.0
-  Downloaded itoa v1.0.19
-  Downloaded serde v1.0.230
-  Downloaded lru-slab v0.1.3
-  Downloaded is_terminal_polyfill v1.70.2
-  Downloaded dirs-sys v0.5.0
-  Downloaded tokio-tungstenite v0.29.0
-  Downloaded wasmi_core v0.40.0
-  Downloaded byteorder-lite v0.1.0
-  Downloaded cpufeatures v0.2.17
-  Downloaded inout v0.1.4
-  Downloaded rustls-webpki v0.103.17
-  Downloaded tracing-attributes v0.1.32
-  Downloaded tracing-log v0.2.0
-  Downloaded unicode-ident v1.0.27
-  Downloaded walkdir v2.5.1
-  Downloaded writeable v0.6.4
-  Downloaded colorchoice v1.0.6
-  Downloaded instant v0.1.13
-  Downloaded notify-types v1.0.1
-  Downloaded nu-ansi-term v0.50.3
-  Downloaded num-conv v0.2.2
-  Downloaded smallvec v1.16.7
-  Downloaded string-interner v0.18.0
-  Downloaded wasmi_collections v0.40.0
-  Downloaded wasmi_ir v0.40.0
-  Downloaded yasna v0.5.2
-  Downloaded yoke v0.8.4
-  Downloaded aead v0.5.2
-  Downloaded errno v0.3.15
-  Downloaded matchers v0.2.0
-  Downloaded crossbeam-epoch v0.9.21
-  Downloaded dirs v6.0.0
-  Downloaded futures-core v0.3.34
-  Downloaded httpdate v1.0.4
-  Downloaded futures-task v0.3.34
-  Downloaded equivalent v1.0.3
-  Downloaded heck v0.5.0
-  Downloaded percent-encoding v2.3.2
-  Downloaded tiff v0.11.3
-  Downloaded tracing-core v0.1.37
-  Downloaded anstyle-query v1.1.6
-  Downloaded bitflags v2.13.2
-  Downloaded clap v4.6.10
-  Downloaded either v1.19.0
-  Downloaded enumflags2 v0.7.12
-  Downloaded enumflags2_derive v0.7.12
-  Downloaded fdeflate v0.3.7
-  Downloaded find-msvc-tools v0.1.18
-  Downloaded httparse v1.10.1
-  Downloaded lru v0.12.5
-  Downloaded opaque-debug v0.3.1
-  Downloaded option-ext v0.2.0
-  Downloaded quick-error v2.0.1
-  Downloaded rand_chacha v0.3.1
-  Downloaded tower v0.5.3
-  Downloaded tracing v0.1.45
-  Downloaded tungstenite v0.29.0
-  Downloaded url v2.5.9
-  Downloaded uuid v1.30.0
-  Downloaded weezl v0.1.12
-  Downloaded zerotrie v0.2.5
-  Downloaded axum-core v0.5.6
-  Downloaded bitflags v1.3.2
-  Downloaded bytemuck v1.25.2
-  Downloaded crossbeam-utils v0.8.23
-  Downloaded fax v0.2.7
-  Downloaded lock_api v0.4.14
-  Downloaded rand_pcg v0.10.3
-  Downloaded serde_json v1.0.157
-  Downloaded typenum v1.20.1
-  Downloaded zerovec v0.11.9
-  Downloaded matchit v0.8.4
-  Downloaded mime v0.3.18
-  Downloaded clap_lex v1.1.2
-  Downloaded ghash v0.5.1
-  Downloaded atomic-waker v1.1.2
-  Downloaded bytes v1.12.2
-  Downloaded compression-codecs v0.4.50
-  Downloaded hyper-rustls v0.27.11
-  Downloaded potential_utf v0.1.6
-  Downloaded winnow v0.7.15
-  Downloaded zerocopy-derive v0.8.66
-  Downloaded autocfg v1.5.2
-  Downloaded data-encoding v2.11.1
-  Downloaded form_urlencoded v1.2.3
-  Downloaded http v1.6.0
-  Downloaded inotify v0.10.2
-  Downloaded ipnet v2.12.3
-  Downloaded notify v7.0.0
-  Downloaded password-hash v0.5.0
-  Downloaded pem v3.0.6
-  Downloaded pin-project-lite v0.2.19
-  Downloaded polyval v0.6.2
-  Downloaded powerfmt v0.2.1
-  Downloaded rand_chacha v0.9.0
-  Downloaded rand_core v0.9.5
-  Downloaded rand_core v0.10.1
-  Downloaded sysinfo v0.33.1
-  Downloaded tokio-util v0.7.20
-  Downloaded tower-http v0.6.11
-  Downloaded zune-core v0.5.6
-  Downloaded anstream v1.0.1
-  Downloaded anstyle v1.0.15
-  Downloaded argon2 v0.5.3
-  Downloaded base64 v0.22.1
-  Downloaded cc v1.16.0
-  Downloaded cfg-if v1.0.5
-  Downloaded compression-core v0.4.34
-  Downloaded cpufeatures v0.3.2
-  Downloaded crc32fast v1.5.6
-  Downloaded ctr v0.9.2
-  Downloaded downcast-rs v1.2.1
-  Downloaded idna v1.1.0
-  Downloaded ignore v0.4.35
-  Downloaded litemap v0.8.3
-  Downloaded log v0.4.35
-  Downloaded once_cell v1.21.4
-  Downloaded parking_lot v0.12.5
-  Downloaded parking_lot_core v0.9.12
-  Downloaded ppv-lite86 v0.2.21
-  Downloaded quinn-udp v0.5.16
-  Downloaded quote v1.0.47
-  Downloaded tracing-subscriber v0.3.24
-  Downloaded webpki-roots v1.0.12
-  Downloaded zmij v1.0.23
-  Downloaded anstyle-parse v1.0.1
-  Downloaded anyhow v1.0.105
-  Downloaded axum v0.8.9
-  Downloaded base64 v0.23.1
-  Downloaded foldhash v0.1.5
-  Downloaded futures-channel v0.3.34
-  Downloaded futures-macro v0.3.34
-  Downloaded futures-util v0.3.34
-  Downloaded generic-array v0.14.7
-  Downloaded getrandom v0.2.17
-  Downloaded getrandom v0.3.4
-  Downloaded http-body-util v0.1.5
-  Downloaded rand_core v0.6.4
-  Downloaded time v0.3.55
-  Downloaded x11rb v0.13.2
-  Downloaded arrayvec v0.7.9
-  Downloaded blake3 v1.8.9
-  Downloaded block-buffer v0.10.4
-  Downloaded chacha20 v0.10.2
-  Downloaded gethostname v1.1.0
-  Downloaded globset v0.4.22
-  Downloaded hyper-util v0.1.22
-  Downloaded icu_provider v2.4.0
-  Downloaded landlock v0.4.8
-  Downloaded miniz_oxide v0.8.9
-  Downloaded num-traits v0.2.19
-  Downloaded proc-macro2 v1.0.109
-  Downloaded rayon-core v1.13.0
-  Downloaded rcgen v0.13.2
-  Downloaded syn v3.0.10
-  Downloaded wasmparser v0.221.3
-  Downloaded allocator-api2 v0.2.22
-  Downloaded blake2 v0.10.6
-  Downloaded clap_derive v4.6.9
-  Downloaded crossbeam-deque v0.8.8
-  Downloaded deranged v0.5.9
-  Downloaded getrandom v0.4.4
-  Downloaded icu_collections v2.4.0
-  Downloaded icu_normalizer_data v2.4.0
-  Downloaded miniz_oxide v0.9.1
-  Downloaded quinn v0.11.12
-  Downloaded futures-sink v0.3.34
-  Downloaded memchr v2.8.4
-  Downloaded mio v1.2.6
-  Downloaded rand v0.9.5
-  Downloaded syn v2.0.119
-  Downloaded wasmi v0.40.0
-  Downloaded arboard v3.7.0
-  Downloaded cipher v0.4.4
-  Downloaded digest v0.10.7
-  Downloaded displaydoc v0.2.7
-  Downloaded filetime v0.2.30
-  Downloaded indexmap v2.15.0
-  Downloaded rand v0.8.8
-  Downloaded rand v0.10.5
-  Downloaded http-body v1.1.0
-  Downloaded chrono v0.4.46
-  Downloaded clap_builder v4.6.10
-  Downloaded constant_time_eq v0.6.2
-  Downloaded crypto-common v0.1.7
-  Downloaded rustls v0.23.49
-  Downloaded async-compression v0.4.55
-  Downloaded zerocopy v0.8.66
-  Downloaded aes v0.8.4
-  Downloaded icu_properties v2.4.0
-  Downloaded png v0.18.1
-  Downloaded half v2.7.1
-  Downloaded iana-time-zone v0.1.65
-  Downloaded icu_locale_core v2.4.0
-  Downloaded libm v0.2.16
-  Downloaded reqwest v0.12.28
-  Downloaded rustix v1.1.7
-  Downloaded aes-gcm v0.10.3
-  Downloaded regex v1.13.2
-  Downloaded aho-corasick v1.1.5
-  Downloaded flate2 v1.1.11
-  Downloaded icu_properties_data v2.4.0
-  Downloaded moxcms v0.8.2
-  Downloaded hashbrown v0.15.5
-  Downloaded hashbrown v0.17.2
-  Downloaded hyper v1.13.1
-  Downloaded x11rb-protocol v0.13.2
-  Downloaded rayon v1.12.0
-  Downloaded zlib-rs v0.6.10
-  Downloaded zune-jpeg v0.5.19
-  Downloaded tokio v1.55.0
-  Downloaded quinn-proto v0.11.19
-  Downloaded image v0.25.10
-  Downloaded ring v0.17.14
-  Downloaded bstr v1.14.0
-  Downloaded regex-syntax v0.8.12
-  Downloaded libmimalloc-sys v0.1.49
-  Downloaded icu_normalizer v2.4.0
-  Downloaded regex-automata v0.4.19
-  Downloaded libc v0.2.192
-  Downloaded pxfm v0.2.4
-  Downloaded linux-raw-sys v0.12.1
-   Compiling libc v0.2.192
-   Compiling proc-macro2 v1.0.109
-   Compiling quote v1.0.47
-   Compiling unicode-ident v1.0.27
-   Compiling cfg-if v1.0.5
-   Compiling log v0.4.35
-   Compiling pin-project-lite v0.2.19
-   Compiling bytes v1.12.2
-   Compiling version_check v0.9.5
-   Compiling generic-array v0.14.7
-   Compiling shlex v2.0.1
-   Compiling find-msvc-tools v0.1.18
-   Compiling typenum v1.20.1
-   Compiling syn v3.0.10
-   Compiling cc v1.16.0
-   Compiling getrandom v0.2.17
-   Compiling rand_core v0.6.4
-   Compiling subtle v2.6.1
-   Compiling errno v0.3.15
-   Compiling socket2 v0.6.7
-   Compiling mio v1.2.6
-   Compiling signal-hook-registry v1.4.9
-   Compiling serde_core v1.0.230
-   Compiling itoa v1.0.19
-   Compiling memchr v2.8.4
-   Compiling crypto-common v0.1.7
-   Compiling tracing-core v0.1.37
-   Compiling serde v1.0.230
-   Compiling smallvec v1.16.7
-   Compiling stable_deref_trait v1.2.1
-   Compiling cpufeatures v0.2.17
-   Compiling futures-core v0.3.34
-   Compiling thiserror v2.0.24
-   Compiling autocfg v1.5.2
-   Compiling block-buffer v0.10.4
-   Compiling rand_core v0.10.1
-   Compiling num-traits v0.2.19
-   Compiling digest v0.10.7
-   Compiling getrandom v0.4.4
-   Compiling simd-adler32 v0.3.10
-   Compiling zerocopy v0.8.66
-   Compiling zmij v1.0.23
-   Compiling cpufeatures v0.3.2
-   Compiling synstructure v0.14.0
-   Compiling bitflags v2.13.2
-   Compiling http v1.6.0
-   Compiling ring v0.17.14
-   Compiling serde_json v1.0.157
-   Compiling crc32fast v1.5.6
-   Compiling adler2 v2.0.1
-   Compiling tokio-macros v2.7.2
-   Compiling tokio v1.55.0
-   Compiling tracing-attributes v0.1.32
-   Compiling tracing v0.1.45
-   Compiling serde_derive v1.0.230
-   Compiling zerofrom-derive v0.1.8
-   Compiling zerofrom v0.1.8
-   Compiling yoke-derive v0.8.4
-   Compiling zerovec-derive v0.11.7
-   Compiling yoke v0.8.4
-   Compiling thiserror-impl v2.0.24
-   Compiling zerovec v0.11.9
-   Compiling displaydoc v0.2.7
-   Compiling aho-corasick v1.1.5
-   Compiling regex-syntax v0.8.12
-   Compiling futures-sink v0.3.34
-   Compiling slab v0.4.12
-   Compiling percent-encoding v2.3.2
-   Compiling rustversion v1.0.23
-   Compiling zeroize v1.9.2
-   Compiling rustls-pki-types v1.16.0
-   Compiling regex-automata v0.4.19
-   Compiling tinystr v0.8.5
-   Compiling ppv-lite86 v0.2.21
-   Compiling miniz_oxide v0.9.1
-   Compiling equivalent v1.0.3
-   Compiling litemap v0.8.3
-   Compiling httparse v1.10.1
-   Compiling writeable v0.6.4
-   Compiling utf_types v1.0.0
-   Compiling untrusted v0.9.0
-   Compiling crossbeam-utils v0.8.23
-   Compiling utf8_iter v1.1.0
-   Compiling icu_locale_core v2.4.0
-   Compiling flate2 v1.1.11
-   Compiling zerotrie v0.2.5
-   Compiling potential_utf v0.1.6
-   Compiling futures-macro v0.3.34
-   Compiling http-body v1.1.0
-   Compiling iana-time-zone v0.1.65
-   Compiling once_cell v1.21.4
-   Compiling icu_properties_data v2.4.0
-   Compiling futures-task v0.3.34
-   Compiling crossbeam-epoch v0.9.21
-   Compiling icu_normalizer_data v2.4.0
-   Compiling futures-util v0.3.34
-   Compiling chrono v0.4.46
-   Compiling icu_collections v2.4.0
-   Compiling icu_provider v2.4.0
-   Compiling constant_time_eq v0.6.2
-   Compiling sync_wrapper v1.0.3
-   Compiling tower-service v0.3.3
-   Compiling crossbeam-deque v0.8.8
-   Compiling arrayvec v0.7.9
-   Compiling rustls v0.23.49
-   Compiling getrandom v0.3.4
-   Compiling hashbrown v0.17.2
-   Compiling toml_datetime v0.6.11
-   Compiling indexmap v2.15.0
-   Compiling serde_spanned v0.6.9
-   Compiling uuid v1.30.0
-   Compiling blake3 v1.8.9
-   Compiling foldhash v0.1.5
-   Compiling try-lock v0.2.5
-   Compiling winnow v0.7.15
-   Compiling option-ext v0.2.0
-   Compiling cfg_aliases v0.2.2
-   Compiling allocator-api2 v0.2.22
-   Compiling toml_write v0.1.2
-   Compiling dirs-sys v0.5.0
-   Compiling want v0.3.2
-   Compiling hashbrown v0.15.5
-   Compiling icu_normalizer v2.4.0
-   Compiling icu_properties v2.4.0
-   Compiling form_urlencoded v1.2.3
-   Compiling sha2 v0.10.9
-   Compiling toml_edit v0.22.27
-   Compiling inout v0.1.4
-   Compiling inotify-sys v0.1.8
-   Compiling libm v0.2.16
-   Compiling httpdate v1.0.4
-   Compiling rustix v1.1.7
-   Compiling atomic-waker v1.1.2
-   Compiling tower-layer v0.3.3
-   Compiling hyper v1.13.1
-   Compiling cipher v0.4.4
-   Compiling idna_adapter v1.2.2
-   Compiling rand_core v0.9.5
-   Compiling toml v0.8.23
-   Compiling lru v0.12.5
-   Compiling dirs v6.0.0
-   Compiling regex v1.13.2
-   Compiling futures-channel v0.3.34
-   Compiling rustls-webpki v0.103.17
-   Compiling universal-hash v0.5.1
-   Compiling syn v2.0.119
-   Compiling base64 v0.22.1
-   Compiling filetime v0.2.30
-   Compiling parking_lot_core v0.9.12
-   Compiling anyhow v1.0.105
-   Compiling compression-core v0.4.34
-   Compiling rayon-core v1.13.0
-   Compiling opaque-debug v0.3.1
-   Compiling base64 v0.23.1
-   Compiling ipnet v2.12.3
-   Compiling same-file v1.0.6
-   Compiling linux-raw-sys v0.12.1
-   Compiling walkdir v2.5.1
-   Compiling hyper-util v0.1.22
-   Compiling polyval v0.6.2
-   Compiling compression-codecs v0.4.50
-   Compiling enumflags2_derive v0.7.12
-   Compiling wire-core v2.0.0 (/home/runner/work/wire/wire/crates/wire-core)
-   Compiling rand_chacha v0.9.0
-   Compiling idna v1.1.0
-   Compiling tower v0.5.3
-   Compiling quinn-udp v0.5.16
-   Compiling http-body-util v0.1.5
-   Compiling rand_chacha v0.3.1
-   Compiling tokio-util v0.7.20
-   Compiling chacha20 v0.10.2
-   Compiling miniz_oxide v0.8.9
-   Compiling fdeflate v0.3.7
-   Compiling bstr v1.14.0
-   Compiling instant v0.1.13
-   Compiling base64ct v1.8.3
-   Compiling time-core v0.1.9
-   Compiling pxfm v0.2.4
-   Compiling scopeguard v1.2.0
-   Compiling downcast-rs v1.2.1
-   Compiling deranged v0.5.9
-   Compiling bitflags v1.3.2
-   Compiling utf8parse v0.2.2
-   Compiling ryu v1.0.23
-   Compiling wasmparser v0.221.3
-   Compiling num-conv v0.2.2
-   Compiling powerfmt v0.2.1
-   Compiling serde_urlencoded v0.7.1
-   Compiling anstyle-parse v1.0.1
-   Compiling inotify v0.10.2
-   Compiling wasmi_core v0.40.0
-   Compiling time v0.3.55
-   Compiling moxcms v0.8.2
-   Compiling lock_api v0.4.14
-   Compiling password-hash v0.5.0
-   Compiling globset v0.4.22
-   Compiling notify-types v1.0.1
-   Compiling png v0.18.1
-   Compiling rand v0.10.5
-   Compiling rand v0.8.8
-   Compiling gethostname v1.1.0
-   Compiling url v2.5.9
-   Compiling rand v0.9.5
-   Compiling tokio-rustls v0.26.6
-   Compiling enumflags2 v0.7.12
-   Compiling async-compression v0.4.55
-   Compiling ghash v0.5.1
-   Compiling aes v0.8.4
-   Compiling ctr v0.9.2
-   Compiling quinn v0.11.12
-   Compiling webpki-roots v1.0.12
-   Compiling blake2 v0.10.6
-   Compiling sha1 v0.10.7
-   Compiling rand_pcg v0.10.3
-   Compiling aead v0.5.2
-   Compiling libmimalloc-sys v0.1.49
-   Compiling tinyvec v1.13.3
-   Compiling anstyle v1.0.15
-   Compiling byteorder-lite v0.1.0
-   Compiling anstyle-query v1.1.6
-   Compiling either v1.19.0
-   Compiling colorchoice v1.0.6
-   Compiling rustc-hash v2.1.5
-   Compiling lru-slab v0.1.3
-   Compiling data-encoding v2.11.1
-   Compiling bytemuck v1.25.2
-   Compiling x11rb-protocol v0.13.2
-   Compiling is_terminal_polyfill v1.70.2
-   Compiling anstream v1.0.1
-   Compiling tungstenite v0.29.0
-   Compiling image v0.25.10
-   Compiling quinn-proto v0.11.19
-   Compiling x11rb v0.13.2
-   Compiling rayon v1.12.0
-   Compiling aes-gcm v0.10.3
-   Compiling argon2 v0.5.3
-   Compiling hyper-rustls v0.27.11
-   Compiling tower-http v0.6.11
-   Compiling parking_lot v0.12.5
-   Compiling landlock v0.4.8
-   Compiling notify v7.0.0
-   Compiling ignore v0.4.35
-   Compiling yasna v0.5.2
-   Compiling wasmi_ir v0.40.0
-   Compiling pem v3.0.6
-   Compiling heck v0.5.0
-   Compiling mime v0.3.18
-   Compiling lazy_static v1.5.1
-   Compiling clap_lex v1.1.2
-   Compiling spin v0.9.9
-   Compiling strsim v0.11.1
-   Compiling multi-stash v0.2.0
-   Compiling wasmi_collections v0.40.0
-   Compiling clap_builder v4.6.10
-   Compiling sharded-slab v0.1.7
-   Compiling axum-core v0.5.6
-   Compiling clap_derive v4.6.9
-   Compiling rcgen v0.13.2
-   Compiling wasmi v0.40.0
-   Compiling wire-index v2.0.0 (/home/runner/work/wire/wire/crates/wire-index)
-   Compiling wire-sandbox v2.0.0 (/home/runner/work/wire/wire/crates/wire-sandbox)
-   Compiling arboard v3.7.0
-   Compiling reqwest v0.12.28
-   Compiling wire-auth v2.0.0 (/home/runner/work/wire/wire/crates/wire-auth)
-   Compiling sysinfo v0.33.1
-   Compiling tokio-tungstenite v0.29.0
-   Compiling tracing-log v0.2.0
-   Compiling matchers v0.2.0
-   Compiling serde_path_to_error v0.1.20
-   Compiling thread_local v1.1.10
-   Compiling matchit v0.8.4
-   Compiling nu-ansi-term v0.50.3
-   Compiling tracing-subscriber v0.3.24
-   Compiling axum v0.8.9
-   Compiling wire-tools v2.0.0 (/home/runner/work/wire/wire/crates/wire-tools)
-error[E0599]: no method named `record_or_diff` found for reference `&Arc<DeltaCache>` in the current scope
-   --> crates/wire-tools/src/fs_ops.rs:104:25
-    |
-104 |             match delta.record_or_diff(sess, &resolved, &redacted) {
-    |                         ^^^^^^^^^^^^^^ method not found in `&Arc<DeltaCache>`
-
-error[E0026]: variant `Unchanged` does not have a field named `hash_hex`
-   --> crates/wire-tools/src/fs_ops.rs:105:42
-    |
-105 |                 DeltaResult::Unchanged { hash_hex, .. } => {
-    |                                          ^^^^^^^^ variant `Unchanged` does not have this field
-
-error[E0026]: variant `Diff` does not have fields named `unified_diff` and `saved_bytes`
-   --> crates/wire-tools/src/fs_ops.rs:113:21
-    |
-113 |                     unified_diff,
-    |                     ^^^^^^^^^^^^
-114 |                     saved_bytes,
-    |                     ^^^^^^^^^^^ variant `Diff` does not have these fields
-
-error[E0599]: no method named `record_or_diff` found for reference `&Arc<DeltaCache>` in the current scope
-   --> crates/wire-tools/src/fs_ops.rs:131:31
-    |
-131 |                 let _ = delta.record_or_diff(sess, &resolved, &redacted);
-    |                               ^^^^^^^^^^^^^^ method not found in `&Arc<DeltaCache>`
-
-   Compiling wire-mesh v2.0.0 (/home/runner/work/wire/wire/crates/wire-mesh)
-warning: use of deprecated function `rustls::crypto::ring::default_provider`: no support for post-quantum algorithms
-   --> crates/wire-mesh/src/quic.rs:101:35
-    |
-101 |     let _ = rustls::crypto::ring::default_provider().install_default();
-    |                                   ^^^^^^^^^^^^^^^^
-    |
-    = note: `#[warn(deprecated)]` on by default
-
-warning: use of deprecated associated function `rustls::ServerConfig::builder`: use `builder_with_provider()` instead
-   --> crates/wire-mesh/src/quic.rs:106:45
-    |
-106 |     let mut tls_cfg = rustls::ServerConfig::builder()
-    |                                             ^^^^^^^
-
-Some errors have detailed explanations: E0026, E0599.
-For more information about an error, try `rustc --explain E0026`.
-error: could not compile `wire-tools` (lib) due to 4 previous errors
-warning: build failed, waiting for other jobs to finish...
-warning: `wire-mesh` (lib) generated 2 warnings
-warning: unused dependency `tracing`
-  --> crates/wire-sandbox/Cargo.toml:11:1
-   |
-11 | tracing.workspace = true
-   | ^^^^^^^
-   |
-   = note: `cargo::unused_dependencies` is set to `warn` by default
-help: consider removing the dependency on `tracing`
-warning: `wire-sandbox` (manifest) generated 1 warning
-Error: Process completed with exit code 101.
-Build (wire-windows-amd64.zip)
-failed 33 minutes ago in 3m 26s
-Run cargo build --release --workspace --locked || cargo build --release --workspace
-warning: unused workspace dependency `base64`
-  --> Cargo.toml:28:1
-   |
-28 | base64 = "0.22"
-   | ^^^^^^
-   |
-   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
-help: consider removing the workspace dependency `base64`
-warning: workspace (manifest) generated 1 warning
-    Updating crates.io index
-error: cannot create the lock file D:\a\wire\wire\Cargo.lock because --locked was passed to prevent this
-help: to generate the lock file without accessing the network, remove the --locked flag and use --offline instead.
-warning: unused workspace dependency `base64`
-  --> Cargo.toml:28:1
-   |
-28 | base64 = "0.22"
-   | ^^^^^^
-   |
-   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
-help: consider removing the workspace dependency `base64`
-warning: workspace (manifest) generated 1 warning
-    Updating crates.io index
-     Locking 352 packages to highest compatible versions
-      Adding aes-gcm v0.10.3 (available: v0.11.1)
-      Adding argon2 v0.5.3 (available: v0.6.0)
-      Adding dirs v6.0.0 (available: v7.0.0)
-      Adding generic-array v0.14.7 (available: v0.14.9)
-      Adding lru v0.12.5 (available: v0.19.2)
-      Adding matchit v0.8.4 (available: v0.8.6)
-      Adding mimalloc v0.1.52 (available: v3.7.3)
-      Adding notify v7.0.0 (available: v9.0.1)
-      Adding rand v0.8.8 (available: v0.10.5)
-      Adding rcgen v0.13.2 (available: v0.14.12)
-      Adding reqwest v0.12.28 (available: v0.13.5)
-      Adding sha2 v0.10.9 (available: v0.11.3)
-      Adding sysinfo v0.33.1 (available: v0.40.5)
-      Adding toml v0.8.23 (available: v1.2.3+spec-1.1.0)
-      Adding tower-http v0.6.11 (available: v0.7.1)
-      Adding wasmi v0.40.0 (available: v2.0.6)
-      Adding windows-sys v0.59.0 (available: v0.101.0)
- Downloading crates ...
-  Downloaded serde_path_to_error v0.1.20
-  Downloaded thread_local v1.1.10
-  Downloaded adler2 v2.0.1
-  Downloaded icu_normalizer_data v2.4.0
-  Downloaded is_terminal_polyfill v1.70.2
-  Downloaded serde v1.0.230
-  Downloaded simd-adler32 v0.3.10
-  Downloaded tracing-core v0.1.37
-  Downloaded wasmi_collections v0.40.0
-  Downloaded zeroize v1.9.2
-  Downloaded icu_provider v2.4.0
-  Downloaded idna_adapter v1.2.2
-  Downloaded instant v0.1.13
-  Downloaded lazy_static v1.5.1
-  Downloaded shlex v2.0.1
-  Downloaded syn v3.0.10
-  Downloaded toml_datetime v0.6.11
-  Downloaded untrusted v0.9.0
-  Downloaded zerovec v0.11.9
-  Downloaded icu_properties v2.4.0
-  Downloaded idna v1.1.0
-  Downloaded ignore v0.4.35
-  Downloaded image v0.25.10
-  Downloaded indexmap v2.15.0
-  Downloaded inout v0.1.4
-  Downloaded ipnet v2.12.3
-  Downloaded itoa v1.0.19
-  Downloaded litemap v0.8.3
-  Downloaded lru v0.12.5
-  Downloaded mimalloc v0.1.52
-  Downloaded miniz_oxide v0.8.9
-  Downloaded miniz_oxide v0.9.1
-  Downloaded multi-stash v0.2.0
-  Downloaded serde_core v1.0.230
-  Downloaded serde_derive v1.0.230
-  Downloaded serde_json v1.0.157
-  Downloaded serde_spanned v0.6.9
-  Downloaded serde_urlencoded v0.7.1
-  Downloaded sha1 v0.10.7
-  Downloaded sha2 v0.10.9
-  Downloaded sharded-slab v0.1.7
-  Downloaded slab v0.4.12
-  Downloaded smallvec v1.16.7
-  Downloaded socket2 v0.6.7
-  Downloaded spin v0.9.9
-  Downloaded strsim v0.11.1
-  Downloaded subtle v2.6.1
-  Downloaded sync_wrapper v1.0.3
-  Downloaded thiserror v2.0.24
-  Downloaded time-core v0.1.9
-  Downloaded tinystr v0.8.5
-  Downloaded tokio-macros v2.7.2
-  Downloaded toml v0.8.23
-  Downloaded toml_write v0.1.2
-  Downloaded tower-service v0.3.3
-  Downloaded try-lock v0.2.5
-  Downloaded universal-hash v0.5.1
-  Downloaded utf8_iter v1.1.0
-  Downloaded utf8parse v0.2.2
-  Downloaded lru-slab v0.1.3
-  Downloaded matchers v0.2.0
-  Downloaded mime v0.3.18
-  Downloaded moxcms v0.8.2
-  Downloaded notify v7.0.0
-  Downloaded nu-ansi-term v0.50.3
-  Downloaded num-conv v0.2.2
-  Downloaded once_cell v1.21.4
-  Downloaded opaque-debug v0.3.1
-  Downloaded ring v0.17.14
-  Downloaded tokio-tungstenite v0.29.0
-  Downloaded toml_edit v0.22.27
-  Downloaded tower-layer v0.3.3
-  Downloaded version_check v0.9.5
-  Downloaded want v0.3.2
-  Downloaded winapi-util v0.1.11
-  Downloaded windows-implement v0.57.0
-  Downloaded windows-interface v0.57.0
-  Downloaded windows-link v0.101.0
-  Downloaded windows-result v0.1.2
-  Downloaded windows-targets v0.52.6
-  Downloaded yoke-derive v0.8.4
-  Downloaded zerofrom v0.1.8
-  Downloaded zerofrom-derive v0.1.8
-  Downloaded aead v0.5.2
-  Downloaded atomic-waker v1.1.2
-  Downloaded libc v0.2.192
-  Downloaded log v0.4.35
-  Downloaded matchit v0.8.4
-  Downloaded once_cell_polyfill v1.70.2
-  Downloaded option-ext v0.2.0
-  Downloaded pem v3.0.6
-  Downloaded percent-encoding v2.3.2
-  Downloaded potential_utf v0.1.6
-  Downloaded powerfmt v0.2.1
-  Downloaded stable_deref_trait v1.2.1
-  Downloaded string-interner v0.18.0
-  Downloaded synstructure v0.14.0
-  Downloaded thiserror-impl v2.0.24
-  Downloaded tokio-rustls v0.26.6
-  Downloaded tracing-log v0.2.0
-  Downloaded utf_types v1.0.0
-  Downloaded walkdir v2.5.1
-  Downloaded wasmi_core v0.40.0
-  Downloaded wasmi_ir v0.40.0
-  Downloaded windows-link v0.2.1
-  Downloaded writeable v0.6.4
-  Downloaded yasna v0.5.2
-  Downloaded yoke v0.8.4
-  Downloaded zerovec-derive v0.11.7
-  Downloaded axum-core v0.5.6
-  Downloaded colorchoice v1.0.6
-  Downloaded compression-core v0.4.34
-  Downloaded constant_time_eq v0.6.2
-  Downloaded libm v0.2.16
-  Downloaded password-hash v0.5.0
-  Downloaded pin-project-lite v0.2.19
-  Downloaded quick-error v2.0.1
-  Downloaded rand_chacha v0.3.1
-  Downloaded rand_core v0.9.5
-  Downloaded rand_pcg v0.10.3
-  Downloaded rustc-hash v2.1.5
-  Downloaded rustversion v1.0.23
-  Downloaded same-file v1.0.6
-  Downloaded tiff v0.11.3
-  Downloaded tinyvec v1.13.3
-  Downloaded tokio-stream v0.1.19
-  Downloaded tower v0.5.3
-  Downloaded tracing-attributes v0.1.32
-  Downloaded tungstenite v0.29.0
-  Downloaded unicode-ident v1.0.27
-  Downloaded url v2.5.9
-  Downloaded uuid v1.30.0
-  Downloaded weezl v0.1.12
-  Downloaded windows-core v0.57.0
-  Downloaded zerotrie v0.2.5
-  Downloaded anstyle v1.0.15
-  Downloaded anstyle-query v1.1.6
-  Downloaded anstyle-wincon v3.0.12
-  Downloaded autocfg v1.5.2
-  Downloaded base64ct v1.8.3
-  Downloaded block-buffer v0.10.4
-  Downloaded byteorder-lite v0.1.0
-  Downloaded cfg-if v1.0.5
-  Downloaded cfg_aliases v0.2.2
-  Downloaded clap_derive v4.6.9
-  Downloaded compression-codecs v0.4.50
-  Downloaded cpufeatures v0.2.17
-  Downloaded dirs v6.0.0
-  Downloaded notify-types v1.0.1
-  Downloaded ntapi v0.4.3
-  Downloaded polyval v0.6.2
-  Downloaded ppv-lite86 v0.2.21
-  Downloaded quinn-udp v0.5.16
-  Downloaded quote v1.0.47
-  Downloaded rand_chacha v0.9.0
-  Downloaded rand_core v0.6.4
-  Downloaded rand_core v0.10.1
-  Downloaded rustls-pki-types v1.16.0
-  Downloaded tracing v0.1.45
-  Downloaded typenum v1.20.1
-  Downloaded zmij v1.0.23
-  Downloaded zune-core v0.5.6
-  Downloaded anstream v1.0.1
-  Downloaded anstyle-parse v1.0.1
-  Downloaded anyhow v1.0.105
-  Downloaded argon2 v0.5.3
-  Downloaded arrayvec v0.7.9
-  Downloaded base64 v0.22.1
-  Downloaded blake2 v0.10.6
-  Downloaded chacha20 v0.10.2
-  Downloaded cipher v0.4.4
-  Downloaded clap_lex v1.1.2
-  Downloaded clipboard-win v5.5.1
-  Downloaded cpufeatures v0.3.2
-  Downloaded crossbeam-deque v0.8.8
-  Downloaded crossbeam-epoch v0.9.21
-  Downloaded crypto-common v0.1.7
-  Downloaded data-encoding v2.11.1
-  Downloaded deranged v0.5.9
-  Downloaded digest v0.10.7
-  Downloaded filetime v0.2.30
-  Downloaded memchr v2.8.4
-  Downloaded num-traits v0.2.19
-  Downloaded png v0.18.1
-  Downloaded proc-macro2 v1.0.109
-  Downloaded rayon-core v1.13.0
-  Downloaded ryu v1.0.23
-  Downloaded allocator-api2 v0.2.22
-  Downloaded arboard v3.7.0
-  Downloaded base64 v0.23.1
-  Downloaded bitflags v2.13.2
-  Downloaded crc32fast v1.5.6
-  Downloaded crossbeam-utils v0.8.23
-  Downloaded ctr v0.9.2
-  Downloaded dirs-sys v0.5.0
-  Downloaded downcast-rs v1.2.1
-  Downloaded equivalent v1.0.3
-  Downloaded error-code v3.4.0
-  Downloaded fdeflate v0.3.7
-  Downloaded form_urlencoded v1.2.3
-  Downloaded ghash v0.5.1
-  Downloaded heck v0.5.0
-  Downloaded http-body v1.1.0
-  Downloaded icu_properties_data v2.4.0
-  Downloaded mio v1.2.6
-  Downloaded quinn v0.11.12
-  Downloaded rand v0.8.8
-  Downloaded rcgen v0.13.2
-  Downloaded rustls-webpki v0.103.17
-  Downloaded tokio-util v0.7.20
-  Downloaded zerocopy-derive v0.8.66
-  Downloaded bytemuck v1.25.2
-  Downloaded bytes v1.12.2
-  Downloaded clap v4.6.10
-  Downloaded displaydoc v0.2.7
-  Downloaded either v1.19.0
-  Downloaded fax v0.2.7
-  Downloaded find-msvc-tools v0.1.18
-  Downloaded foldhash v0.1.5
-  Downloaded futures-core v0.3.34
-  Downloaded futures-macro v0.3.34
-  Downloaded futures-sink v0.3.34
-  Downloaded futures-task v0.3.34
-  Downloaded generic-array v0.14.7
-  Downloaded http-body-util v0.1.5
-  Downloaded hyper-rustls v0.27.11
-  Downloaded rand v0.9.5
-  Downloaded rand v0.10.5
-  Downloaded tower-http v0.6.11
-  Downloaded futures-channel v0.3.34
-  Downloaded getrandom v0.2.17
-  Downloaded globset v0.4.22
-  Downloaded httparse v1.10.1
-  Downloaded httpdate v1.0.4
-  Downloaded aes v0.8.4
-  Downloaded async-compression v0.4.55
-  Downloaded axum v0.8.9
-  Downloaded getrandom v0.3.4
-  Downloaded getrandom v0.4.4
-  Downloaded regex v1.13.2
-  Downloaded sysinfo v0.33.1
-  Downloaded tracing-subscriber v0.3.24
-  Downloaded winnow v0.7.15
-  Downloaded zlib-rs v0.6.10
-  Downloaded aes-gcm v0.10.3
-  Downloaded half v2.7.1
-  Downloaded icu_locale_core v2.4.0
-  Downloaded reqwest v0.12.28
-  Downloaded webpki-roots v1.0.12
-  Downloaded aho-corasick v1.1.5
-  Downloaded rayon v1.12.0
-  Downloaded syn v2.0.119
-  Downloaded wasmparser v0.221.3
-  Downloaded clap_builder v4.6.10
-  Downloaded flate2 v1.1.11
-  Downloaded hyper-util v0.1.22
-  Downloaded icu_collections v2.4.0
-  Downloaded zune-jpeg v0.5.19
-  Downloaded cc v1.16.0
-  Downloaded hashbrown v0.15.5
-  Downloaded http v1.6.0
-  Downloaded blake3 v1.8.9
-  Downloaded hashbrown v0.17.2
-  Downloaded quinn-proto v0.11.19
-  Downloaded time v0.3.55
-  Downloaded wasmi v0.40.0
-  Downloaded chrono v0.4.46
-  Downloaded futures-util v0.3.34
-  Downloaded hyper v1.13.1
-  Downloaded zerocopy v0.8.66
-  Downloaded libmimalloc-sys v0.1.49
-  Downloaded regex-syntax v0.8.12
-  Downloaded bstr v1.14.0
-  Downloaded rustls v0.23.49
-  Downloaded regex-automata v0.4.19
-  Downloaded icu_normalizer v2.4.0
-  Downloaded pxfm v0.2.4
-  Downloaded windows_x86_64_msvc v0.52.6
-  Downloaded tokio v1.55.0
-  Downloaded winapi v0.3.9
-  Downloaded windows-sys v0.61.2
-  Downloaded windows-sys v0.59.0
-  Downloaded windows-sys v0.101.0
-  Downloaded windows-sys v0.52.0
-  Downloaded windows v0.57.0
-   Compiling proc-macro2 v1.0.109
-   Compiling unicode-ident v1.0.27
-   Compiling quote v1.0.47
-   Compiling cfg-if v1.0.5
-   Compiling getrandom v0.2.17
-   Compiling windows-link v0.2.1
-   Compiling windows-sys v0.61.2
-   Compiling windows-link v0.101.0
-   Compiling pin-project-lite v0.2.19
-   Compiling bytes v1.12.2
-   Compiling version_check v0.9.5
-   Compiling generic-array v0.14.7
-   Compiling rand_core v0.6.4
-   Compiling log v0.4.35
-   Compiling shlex v2.0.1
-   Compiling typenum v1.20.1
-   Compiling find-msvc-tools v0.1.18
-   Compiling subtle v2.6.1
-   Compiling socket2 v0.6.7
-   Compiling cc v1.16.0
-   Compiling mio v1.2.6
-   Compiling serde_core v1.0.230
-   Compiling itoa v1.0.19
-   Compiling memchr v2.8.4
-   Compiling crypto-common v0.1.7
-   Compiling syn v3.0.10
-   Compiling tracing-core v0.1.37
-   Compiling serde v1.0.230
-   Compiling futures-core v0.3.34
-   Compiling cpufeatures v0.2.17
-   Compiling stable_deref_trait v1.2.1
-   Compiling autocfg v1.5.2
-   Compiling block-buffer v0.10.4
-   Compiling rand_core v0.10.1
-   Compiling smallvec v1.16.7
-   Compiling num-traits v0.2.19
-   Compiling digest v0.10.7
-   Compiling cpufeatures v0.3.2
-   Compiling getrandom v0.4.4
-   Compiling zmij v1.0.23
-   Compiling simd-adler32 v0.3.10
-   Compiling zerocopy v0.8.66
-   Compiling thiserror v2.0.24
-   Compiling libc v0.2.192
-   Compiling windows_x86_64_msvc v0.52.6
-   Compiling ring v0.17.14
-   Compiling http v1.6.0
-   Compiling synstructure v0.14.0
-   Compiling windows-sys v0.101.0
-   Compiling crc32fast v1.5.6
-   Compiling serde_json v1.0.157
-   Compiling adler2 v2.0.1
-   Compiling tokio-macros v2.7.2
-   Compiling tracing-attributes v0.1.32
-   Compiling tokio v1.55.0
-   Compiling tracing v0.1.45
-   Compiling serde_derive v1.0.230
-   Compiling zerofrom-derive v0.1.8
-   Compiling yoke-derive v0.8.4
-   Compiling zerofrom v0.1.8
-   Compiling zerovec-derive v0.11.7
-   Compiling yoke v0.8.4
-   Compiling displaydoc v0.2.7
-   Compiling zerovec v0.11.9
-   Compiling thiserror-impl v2.0.24
-   Compiling aho-corasick v1.1.5
-   Compiling futures-sink v0.3.34
-   Compiling rustversion v1.0.23
-   Compiling zeroize v1.9.2
-   Compiling regex-syntax v0.8.12
-   Compiling slab v0.4.12
-   Compiling rustls-pki-types v1.16.0
-   Compiling tinystr v0.8.5
-   Compiling windows-targets v0.52.6
-   Compiling ppv-lite86 v0.2.21
-   Compiling regex-automata v0.4.19
-   Compiling miniz_oxide v0.9.1
-   Compiling httparse v1.10.1
-   Compiling equivalent v1.0.3
-   Compiling bitflags v2.13.2
-   Compiling utf_types v1.0.0
-   Compiling writeable v0.6.4
-   Compiling litemap v0.8.3
-   Compiling crossbeam-utils v0.8.23
-   Compiling untrusted v0.9.0
-   Compiling once_cell v1.21.4
-   Compiling icu_locale_core v2.4.0
-   Compiling utf8_iter v1.1.0
-   Compiling flate2 v1.1.11
-   Compiling potential_utf v0.1.6
-   Compiling zerotrie v0.2.5
-   Compiling futures-macro v0.3.34
-   Compiling http-body v1.1.0
-   Compiling icu_properties_data v2.4.0
-   Compiling icu_normalizer_data v2.4.0
-   Compiling percent-encoding v2.3.2
-   Compiling futures-task v0.3.34
-   Compiling crossbeam-epoch v0.9.21
-   Compiling futures-util v0.3.34
-   Compiling icu_provider v2.4.0
-   Compiling icu_collections v2.4.0
-   Compiling constant_time_eq v0.6.2
-   Compiling chrono v0.4.46
-   Compiling sync_wrapper v1.0.3
-   Compiling crossbeam-deque v0.8.8
-   Compiling tower-service v0.3.3
-   Compiling hashbrown v0.17.2
-   Compiling rustls v0.23.49
-   Compiling getrandom v0.3.4
-   Compiling arrayvec v0.7.9
-   Compiling indexmap v2.15.0
-   Compiling rustls-webpki v0.103.17
-   Compiling serde_spanned v0.6.9
-   Compiling toml_datetime v0.6.11
-   Compiling uuid v1.30.0
-   Compiling blake3 v1.8.9
-   Compiling winnow v0.7.15
-   Compiling cfg_aliases v0.2.2
-   Compiling toml_write v0.1.2
-   Compiling option-ext v0.2.0
-   Compiling try-lock v0.2.5
-   Compiling allocator-api2 v0.2.22
-   Compiling foldhash v0.1.5
-   Compiling hashbrown v0.15.5
-   Compiling want v0.3.2
-   Compiling dirs-sys v0.5.0
-   Compiling icu_properties v2.4.0
-   Compiling toml_edit v0.22.27
-   Compiling icu_normalizer v2.4.0
-   Compiling form_urlencoded v1.2.3
-   Compiling sha2 v0.10.9
-   Compiling syn v2.0.119
-   Compiling inout v0.1.4
-   Compiling winapi-util v0.1.11
-   Compiling atomic-waker v1.1.2
-   Compiling libm v0.2.16
-   Compiling tower-layer v0.3.3
-   Compiling httpdate v1.0.4
-   Compiling hyper v1.13.1
-   Compiling same-file v1.0.6
-   Compiling cipher v0.4.4
-   Compiling toml v0.8.23
-   Compiling rand_core v0.9.5
-   Compiling idna_adapter v1.2.2
-   Compiling dirs v6.0.0
-   Compiling lru v0.12.5
-   Compiling regex v1.13.2
-   Compiling futures-channel v0.3.34
-   Compiling universal-hash v0.5.1
-   Compiling winapi v0.3.9
-   Compiling filetime v0.2.30
-   Compiling base64 v0.23.1
-   Compiling base64 v0.22.1
-   Compiling compression-core v0.4.34
-   Compiling ipnet v2.12.3
-   Compiling anyhow v1.0.105
-   Compiling rayon-core v1.13.0
-   Compiling opaque-debug v0.3.1
-   Compiling polyval v0.6.2
-   Compiling hyper-util v0.1.22
-   Compiling compression-codecs v0.4.50
-   Compiling wire-core v2.0.0 (D:\a\wire\wire\crates\wire-core)
-   Compiling idna v1.1.0
-   Compiling rand_chacha v0.9.0
-   Compiling walkdir v2.5.1
-   Compiling windows-implement v0.57.0
-   Compiling windows-interface v0.57.0
-   Compiling tower v0.5.3
-   Compiling quinn-udp v0.5.16
-   Compiling http-body-util v0.1.5
-   Compiling rand_chacha v0.3.1
-   Compiling windows-result v0.1.2
-   Compiling tokio-util v0.7.20
-   Compiling chacha20 v0.10.2
-   Compiling miniz_oxide v0.8.9
-   Compiling fdeflate v0.3.7
-   Compiling bstr v1.14.0
-   Compiling instant v0.1.13
-   Compiling powerfmt v0.2.1
-   Compiling anstyle v1.0.15
-   Compiling deranged v0.5.9
-   Compiling once_cell_polyfill v1.70.2
-   Compiling utf8parse v0.2.2
-   Compiling ntapi v0.4.3
-   Compiling base64ct v1.8.3
-   Compiling num-conv v0.2.2
-   Compiling ryu v1.0.23
-   Compiling downcast-rs v1.2.1
-   Compiling wasmparser v0.221.3
-   Compiling pxfm v0.2.4
-   Compiling time-core v0.1.9
-   Compiling serde_urlencoded v0.7.1
-   Compiling wasmi_core v0.40.0
-   Compiling time v0.3.55
-   Compiling password-hash v0.5.0
-   Compiling anstyle-parse v1.0.1
-   Compiling anstyle-wincon v3.0.12
-   Compiling moxcms v0.8.2
-   Compiling notify-types v1.0.1
-   Compiling globset v0.4.22
-   Compiling png v0.18.1
-   Compiling rand v0.10.5
-   Compiling windows-core v0.57.0
-   Compiling rand v0.8.8
-   Compiling rand v0.9.5
-   Compiling url v2.5.9
-   Compiling async-compression v0.4.55
-   Compiling ghash v0.5.1
-   Compiling aes v0.8.4
-   Compiling ctr v0.9.2
-   Compiling tokio-rustls v0.26.6
-   Compiling quinn v0.11.12
-   Compiling windows-sys v0.52.0
-   Compiling webpki-roots v1.0.12
-   Compiling anstyle-query v1.1.6
-   Compiling sha1 v0.10.7
-   Compiling blake2 v0.10.6
-   Compiling rand_pcg v0.10.3
-   Compiling libmimalloc-sys v0.1.49
-   Compiling aead v0.5.2
-   Compiling data-encoding v2.11.1
-   Compiling byteorder-lite v0.1.0
-   Compiling is_terminal_polyfill v1.70.2
-   Compiling tinyvec v1.13.3
-   Compiling error-code v3.4.0
-   Compiling either v1.19.0
-   Compiling bytemuck v1.25.2
-   Compiling lru-slab v0.1.3
-   Compiling rustc-hash v2.1.5
-   Compiling colorchoice v1.0.6
-   Compiling quinn-proto v0.11.19
-   Compiling anstream v1.0.1
-   Compiling image v0.25.10
-   Compiling rayon v1.12.0
-   Compiling clipboard-win v5.5.1
-   Compiling tungstenite v0.29.0
-   Compiling notify v7.0.0
-   Compiling aes-gcm v0.10.3
-   Compiling argon2 v0.5.3
-   Compiling hyper-rustls v0.27.11
-   Compiling tower-http v0.6.11
-   Compiling windows v0.57.0
-   Compiling ignore v0.4.35
-   Compiling yasna v0.5.2
-   Compiling wasmi_ir v0.40.0
-   Compiling pem v3.0.6
-   Compiling windows-sys v0.59.0
-   Compiling multi-stash v0.2.0
-   Compiling clap_lex v1.1.2
-   Compiling lazy_static v1.5.1
-   Compiling heck v0.5.0
-   Compiling wasmi_collections v0.40.0
-   Compiling mime v0.3.18
-   Compiling strsim v0.11.1
-   Compiling spin v0.9.9
-   Compiling clap_builder v4.6.10
-   Compiling wasmi v0.40.0
-   Compiling axum-core v0.5.6
-   Compiling clap_derive v4.6.9
-   Compiling sharded-slab v0.1.7
-   Compiling wire-sandbox v2.0.0 (D:\a\wire\wire\crates\wire-sandbox)
-error[E0432]: unresolved import `windows_sys::Win32::System::JobObjects::CreateJobObjectW`
-   --> crates\wire-sandbox\src\sandbox.rs:374:35
-    |
-374 |         AssignProcessToJobObject, CreateJobObjectW, JobObjectExtendedLimitInformation,
-    |                                   ^^^^^^^^^^^^^^^^ no `CreateJobObjectW` in `Win32::System::JobObjects`
-    |
-help: a similar name exists in the module
-    |
-374 -         AssignProcessToJobObject, CreateJobObjectW, JobObjectExtendedLimitInformation,
-374 +         AssignProcessToJobObject, CreateJobSet, JobObjectExtendedLimitInformation,
-    |
-
-For more information about this error, try `rustc --explain E0432`.
-error: could not compile `wire-sandbox` (lib) due to 1 previous error
-warning: build failed, waiting for other jobs to finish...
-warning: unused dependency `tracing`
-  --> crates\wire-sandbox\Cargo.toml:11:1
-   |
-11 | tracing.workspace = true
-   | ^^^^^^^
-   |
-   = note: `cargo::unused_dependencies` is set to `warn` by default
-help: consider removing the dependency on `tracing`
-warning: `wire-sandbox` (manifest) generated 1 warning
-Error: Process completed with exit code 1.
+failed 2 minutes ago in 35s
+2026-12-26T10:12:35.0449668Z Current runner version: '2.338.2'
+2026-12-26T10:12:35.0466751Z ##[group]Runner Image Provisioner
+2026-12-26T10:12:35.0467382Z Hosted Compute Agent
+2026-12-26T10:12:35.0467820Z Version: 20261207.648
+2026-12-26T10:12:35.0468289Z Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5
+2026-12-26T10:12:35.0468802Z Build Date: 2026-12-07T12:11:09Z
+2026-12-26T10:12:35.0469297Z Worker ID: {d61b993c-ff8d-43fe-bea0-6cc3a838ad5d}
+2026-12-26T10:12:35.0469799Z Region: us-west-2
+2026-12-26T10:12:35.0470216Z Cloud: AWS
+2026-12-26T10:12:35.0470614Z ##[endgroup]
+2026-12-26T10:12:35.0471463Z ##[group]Operating System
+2026-12-26T10:12:35.0471908Z Ubuntu
+2026-12-26T10:12:35.0472319Z 26.04.1
+2026-12-26T10:12:35.0472665Z LTS
+2026-12-26T10:12:35.0473058Z ##[endgroup]
+2026-12-26T10:12:35.0473436Z ##[group]Runner Image
+2026-12-26T10:12:35.0473848Z Image: ubuntu-26.04
+2026-12-26T10:12:35.0474518Z Version: 20261214.36.1
+2026-12-26T10:12:35.0475423Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261214.36/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-26T10:12:35.0476503Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261214.36
+2026-12-26T10:12:35.0477160Z ##[endgroup]
+2026-12-26T10:12:35.0478067Z ##[group]GITHUB_TOKEN Permissions
+2026-12-26T10:12:35.0479869Z Contents: read
+2026-12-26T10:12:35.0480276Z Metadata: read
+2026-12-26T10:12:35.0480653Z Packages: read
+2026-12-26T10:12:35.0481048Z ##[endgroup]
+2026-12-26T10:12:35.0482619Z Secret source: Actions
+2026-12-26T10:12:35.0483344Z Cache mode: write
+2026-12-26T10:12:35.0483821Z Prepare workflow directory
+2026-12-26T10:12:35.0707499Z Prepare all required actions
+2026-12-26T10:12:35.0757664Z Getting action download info
+2026-12-26T10:12:35.5124796Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-26T10:12:36.5868776Z Download action repository 'dtolnay/rust-toolchain@stable' (SHA:e3de266d830a87de7ef0d2a8fd0427848d6e58f1)
+2026-12-26T10:12:36.7535080Z Download action repository 'Swatinem/rust-cache@v2' (SHA:d1527c8f67ef9af357290475d4af4b0fab8f12e0)
+2026-12-26T10:12:37.1638390Z Complete job name: Format, Clippy & Test
+2026-12-26T10:12:37.2212880Z ##[group]Run actions/checkout@v4
+2026-12-26T10:12:37.2213491Z with:
+2026-12-26T10:12:37.2213769Z   repository: ishatxt/wire
+2026-12-26T10:12:37.2216239Z   token: ***
+2026-12-26T10:12:37.2216506Z   ssh-strict: true
+2026-12-26T10:12:37.2216749Z   ssh-user: git
+2026-12-26T10:12:37.2217083Z   persist-credentials: true
+2026-12-26T10:12:37.2217353Z   clean: true
+2026-12-26T10:12:37.2217628Z   sparse-checkout-cone-mode: true
+2026-12-26T10:12:37.2217923Z   fetch-depth: 1
+2026-12-26T10:12:37.2218168Z   fetch-tags: false
+2026-12-26T10:12:37.2218467Z   show-progress: true
+2026-12-26T10:12:37.2218740Z   lfs: false
+2026-12-26T10:12:37.2218988Z   submodules: false
+2026-12-26T10:12:37.2219264Z   set-safe-directory: true
+2026-12-26T10:12:37.2219563Z   allow-unsafe-pr-checkout: false
+2026-12-26T10:12:37.2220107Z ##[endgroup]
+2026-12-26T10:12:37.3021590Z Syncing repository: ishatxt/wire
+2026-12-26T10:12:37.3023550Z ##[group]Getting Git version info
+2026-12-26T10:12:37.3024658Z Working directory is '/home/runner/work/wire/wire'
+2026-12-26T10:12:37.3025741Z [command]/usr/bin/git version
+2026-12-26T10:12:37.3033666Z git version 2.56.1
+2026-12-26T10:12:37.3046600Z ##[endgroup]
+2026-12-26T10:12:37.3055364Z Temporarily overriding HOME='/home/runner/work/_temp/d27a46f3-d56e-4514-978c-4d8f9cf6f841' before making global git config changes
+2026-12-26T10:12:37.3056565Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-26T10:12:37.3058249Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/wire/wire
+2026-12-26T10:12:37.3489449Z Deleting the contents of '/home/runner/work/wire/wire'
+2026-12-26T10:12:37.3491982Z ##[group]Initializing the repository
+2026-12-26T10:12:37.3497526Z [command]/usr/bin/git init /home/runner/work/wire/wire
+2026-12-26T10:12:37.4382041Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-26T10:12:37.4382951Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-26T10:12:37.4383427Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-26T10:12:37.4383850Z hint: call:
+2026-12-26T10:12:37.4384322Z hint:
+2026-12-26T10:12:37.4384712Z hint:  git config --global init.defaultBranch <name>
+2026-12-26T10:12:37.4385045Z hint:
+2026-12-26T10:12:37.4385510Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-26T10:12:37.4386075Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-26T10:12:37.4386443Z hint:
+2026-12-26T10:12:37.4386695Z hint:  git branch -m <name>
+2026-12-26T10:12:37.4386973Z hint:
+2026-12-26T10:12:37.4387309Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-26T10:12:37.4402036Z Initialized empty Git repository in /home/runner/work/wire/wire/.git/
+2026-12-26T10:12:37.4410948Z [command]/usr/bin/git remote add origin https://github.com/ishatxt/wire
+2026-12-26T10:12:37.4465967Z ##[endgroup]
+2026-12-26T10:12:37.4466482Z ##[group]Disabling automatic garbage collection
+2026-12-26T10:12:37.4468942Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-26T10:12:37.4490020Z ##[endgroup]
+2026-12-26T10:12:37.4490448Z ##[group]Setting up auth
+2026-12-26T10:12:37.4495919Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-26T10:12:37.4517639Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-26T10:12:37.6993669Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-26T10:12:37.7017695Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-26T10:12:37.7195157Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-26T10:12:37.7217917Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-26T10:12:37.7393018Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-26T10:12:37.7417755Z ##[endgroup]
+2026-12-26T10:12:37.7418234Z ##[group]Fetching the repository
+2026-12-26T10:12:37.7423106Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +3e2345c28902312e2a4d458c15ccacbe4c969d2f:refs/remotes/origin/main
+2026-12-26T10:12:38.2551043Z From https://github.com/ishatxt/wire
+2026-12-26T10:12:38.2551672Z  * [new ref]         3e2345c28902312e2a4d458c15ccacbe4c969d2f -> origin/main
+2026-12-26T10:12:38.2554271Z ##[endgroup]
+2026-12-26T10:12:38.2554876Z ##[group]Determining the checkout info
+2026-12-26T10:12:38.2556301Z ##[endgroup]
+2026-12-26T10:12:38.2560088Z [command]/usr/bin/git sparse-checkout disable
+2026-12-26T10:12:38.2605931Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-26T10:12:38.2625904Z ##[group]Checking out the ref
+2026-12-26T10:12:38.2627690Z [command]/usr/bin/git checkout --progress --force -B main refs/remotes/origin/main
+2026-12-26T10:12:38.2737554Z Switched to a new branch 'main'
+2026-12-26T10:12:38.2744439Z branch 'main' set up to track 'origin/main'.
+2026-12-26T10:12:38.2781858Z ##[endgroup]
+2026-12-26T10:12:38.2783415Z [command]/usr/bin/git log -1 --format=%H
+2026-12-26T10:12:38.2800332Z 3e2345c28902312e2a4d458c15ccacbe4c969d2f
+2026-12-26T10:12:38.3073089Z ##[group]Run dtolnay/rust-toolchain@stable
+2026-12-26T10:12:38.3073448Z with:
+2026-12-26T10:12:38.3073721Z   components: rustfmt, clippy
+2026-12-26T10:12:38.3074022Z   toolchain: stable
+2026-12-26T10:12:38.3074956Z ##[endgroup]
+2026-12-26T10:12:38.3133999Z ##[start-action display=Parse toolchain version;id=__dtolnay_rust-toolchain.parse]
+2026-12-26T10:12:38.3183443Z ##[group]Run if [[ -z $toolchain ]]; then
+2026-12-26T10:12:38.3183925Z [36;1mif [[ -z $toolchain ]]; then[0m
+2026-12-26T10:12:38.3184751Z [36;1m  # GitHub does not enforce `required: true` inputs itself. https://github.com/actions/runner/issues/1070[0m
+2026-12-26T10:12:38.3185268Z [36;1m  echo "'toolchain' is a required input" >&2[0m
+2026-12-26T10:12:38.3185605Z [36;1m  exit 1[0m
+2026-12-26T10:12:38.3185958Z [36;1melif [[ $toolchain =~ ^stable' '[0-9]+' '(year|month|week|day)s?' 'ago$ ]]; then[0m
+2026-12-26T10:12:38.3186383Z [36;1m  if [[ Linux == macOS ]]; then[0m
+2026-12-26T10:12:38.3187000Z [36;1m    echo "toolchain=1.$((($(date -v-$(sed 's/stable \([0-9]*\) \(.\).*/\1\2/' <<< $toolchain) +%s)/60/60/24-16569)/7/6))" >> $GITHUB_OUTPUT[0m
+2026-12-26T10:12:38.3187506Z [36;1m  else[0m
+2026-12-26T10:12:38.3187913Z [36;1m    echo "toolchain=1.$((($(date --date "${toolchain#stable }" +%s)/60/60/24-16569)/7/6))" >> $GITHUB_OUTPUT[0m
+2026-12-26T10:12:38.3188335Z [36;1m  fi[0m
+2026-12-26T10:12:38.3188687Z [36;1melif [[ $toolchain =~ ^stable' 'minus' '[0-9]+' 'releases?$ ]]; then[0m
+2026-12-26T10:12:38.3189170Z [36;1m  echo "toolchain=1.$((($(date +%s)/60/60/24-16569)/7/6-${toolchain//[^0-9]/}))" >> $GITHUB_OUTPUT[0m
+2026-12-26T10:12:38.3189771Z [36;1melif [[ $toolchain =~ ^1\.[0-9]+$ ]]; then[0m
+2026-12-26T10:12:38.3190258Z [36;1m  echo "toolchain=1.$((i=${toolchain#1.}, c=($(date +%s)/60/60/24-16569)/7/6, i+9*i*(10*i<=c)+90*i*(100*i<=c)))" >> $GITHUB_OUTPUT[0m
+2026-12-26T10:12:38.3190703Z [36;1melse[0m
+2026-12-26T10:12:38.3190968Z [36;1m  delimiter=EOF[0m
+2026-12-26T10:12:38.3191310Z [36;1m  while [[ $toolchain == *$delimiter* ]]; do delimiter+=_; done[0m
+2026-12-26T10:12:38.3191790Z [36;1m  printf 'toolchain<<%s\n%s\n%s\n' "$delimiter" "$toolchain" "$delimiter" >> $GITHUB_OUTPUT[0m
+2026-12-26T10:12:38.3192207Z [36;1mfi[0m
+2026-12-26T10:12:38.6913142Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-26T10:12:38.6913628Z env:
+2026-12-26T10:12:38.6913945Z   toolchain: stable
+2026-12-26T10:12:38.6914544Z ##[endgroup]
+2026-12-26T10:12:38.7011283Z ##[end-action id=__dtolnay_rust-toolchain.parse;outcome=success;conclusion=success;duration_ms=387]
+2026-12-26T10:12:38.7015882Z ##[start-action display=Set $CARGO_HOME;id=__dtolnay_rust-toolchain.__run]
+2026-12-26T10:12:38.7043127Z ##[group]Run echo CARGO_HOME=${CARGO_HOME:-"$HOME/.cargo"} >> $GITHUB_ENV
+2026-12-26T10:12:38.7043621Z [36;1mecho CARGO_HOME=${CARGO_HOME:-"$HOME/.cargo"} >> $GITHUB_ENV[0m
+2026-12-26T10:12:38.7071434Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-26T10:12:38.7071800Z ##[endgroup]
+2026-12-26T10:12:38.7118633Z ##[end-action id=__dtolnay_rust-toolchain.__run;outcome=success;conclusion=success;duration_ms=10]
+2026-12-26T10:12:38.7120834Z ##[start-action display=Install rustup if needed;id=__dtolnay_rust-toolchain.__run_2]
+2026-12-26T10:12:38.7143095Z ##[group]Run if ! command -v rustup &>/dev/null; then
+2026-12-26T10:12:38.7143489Z [36;1mif ! command -v rustup &>/dev/null; then[0m
+2026-12-26T10:12:38.7144353Z [36;1m  curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused --location --silent --show-error --fail https://sh.rustup.rs | sh -s -- --default-toolchain none -y[0m
+2026-12-26T10:12:38.7144997Z [36;1m  echo "$CARGO_HOME/bin" >> $GITHUB_PATH[0m
+2026-12-26T10:12:38.7145304Z [36;1mfi[0m
+2026-12-26T10:12:38.7166448Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-26T10:12:38.7166842Z env:
+2026-12-26T10:12:38.7167152Z   CARGO_HOME: /home/runner/.cargo
+2026-12-26T10:12:38.7167463Z ##[endgroup]
+2026-12-26T10:12:38.7208847Z ##[end-action id=__dtolnay_rust-toolchain.__run_2;outcome=success;conclusion=success;duration_ms=8]
+2026-12-26T10:12:38.7211170Z ##[start-action display=Install rustup if needed on windows;id=__dtolnay_rust-toolchain.__run_3]
+2026-12-26T10:12:38.7217971Z ##[end-action id=__dtolnay_rust-toolchain.__run_3;outcome=skipped;conclusion=skipped;duration_ms=0]
+2026-12-26T10:12:38.7229224Z ##[start-action display=rustup toolchain install stable;id=__dtolnay_rust-toolchain.__run_4]
+2026-12-26T10:12:38.7245061Z ##[group]Run set -f  # split targets and components on commas and whitespace, without glob expansion
+2026-12-26T10:12:38.7245634Z [36;1mset -f  # split targets and components on commas and whitespace, without glob expansion[0m
+2026-12-26T10:12:38.7246065Z [36;1mflags=()[0m
+2026-12-26T10:12:38.7246396Z [36;1mfor t in ${targets//,/ }; do flags+=(--target "$t"); done[0m
+2026-12-26T10:12:38.7246791Z [36;1mfor c in ${components//,/ }; do flags+=(--component "$c"); done[0m
+2026-12-26T10:12:38.7247272Z [36;1mif [[ $toolchain == nightly && -n $components ]]; then flags+=(--allow-downgrade); fi[0m
+2026-12-26T10:12:38.7247665Z [36;1mlog=$(mktemp)[0m
+2026-12-26T10:12:38.7247925Z [36;1mtrap 'rm -f "$log"' EXIT[0m
+2026-12-26T10:12:38.7248253Z [36;1mfor attempt in 1 2 3 4 5; do[0m
+2026-12-26T10:12:38.7248753Z [36;1m  if rustup toolchain install "$toolchain" "${flags[@]}" --profile minimal --no-self-update --force-non-host 2>&1 | tee "$log"; then[0m
+2026-12-26T10:12:38.7249280Z [36;1m    break[0m
+2026-12-26T10:12:38.7249523Z [36;1m  else[0m
+2026-12-26T10:12:38.7249756Z [36;1m    status=$?[0m
+2026-12-26T10:12:38.7250045Z [36;1m  fi[0m
+2026-12-26T10:12:38.7250365Z [36;1m  if [[ $attempt == 5 ]] || ! grep -Fq 'checksum failed for ' "$log" \[0m
+2026-12-26T10:12:38.7250906Z [36;1m      || ! grep -Fq 'this is likely due to an ongoing update of the official release server' "$log"; then[0m
+2026-12-26T10:12:38.7251343Z [36;1m    exit "$status"[0m
+2026-12-26T10:12:38.7251636Z [36;1m  fi[0m
+2026-12-26T10:12:38.7252023Z [36;1m  echo "Retrying rustup toolchain install in 30 seconds (retry $attempt of 4)" >&2[0m
+2026-12-26T10:12:38.7252552Z [36;1m  sleep 30[0m
+2026-12-26T10:12:38.7252822Z [36;1mdone[0m
+2026-12-26T10:12:38.7274240Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-26T10:12:38.7274667Z env:
+2026-12-26T10:12:38.7274931Z   CARGO_HOME: /home/runner/.cargo
+2026-12-26T10:12:38.7275224Z   toolchain: stable
+2026-12-26T10:12:38.7275506Z   targets: 
+2026-12-26T10:12:38.7275761Z   components: rustfmt, clippy
+2026-12-26T10:12:38.7276069Z   RUSTUP_PERMIT_COPY_RENAME: 1
+2026-12-26T10:12:38.7276367Z ##[endgroup]
+2026-12-26T10:12:39.5459541Z info: syncing channel updates for stable-x86_64-unknown-linux-gnu
+2026-12-26T10:12:39.8148982Z info: latest update on 2026-12-24 for version 1.101.0 (4fe83d837 2026-12-22)
+2026-12-26T10:12:39.8251977Z info: removing previous version of component rustfmt
+2026-12-26T10:12:39.8266639Z info: removing previous version of component clippy
+2026-12-26T10:12:39.8661273Z info: removing previous version of component cargo
+2026-12-26T10:12:39.8688091Z info: removing previous version of component rust-std
+2026-12-26T10:12:39.8711316Z info: removing previous version of component rustc
+2026-12-26T10:12:39.8737680Z info: downloading 5 components
+2026-12-26T10:12:47.3014716Z 
+2026-12-26T10:12:47.3066924Z   stable-x86_64-unknown-linux-gnu updated - rustc 1.101.0 (4fe83d837 2026-12-22) (from rustc 1.100.1 (20ddd0171 2026-11-25))
+2026-12-26T10:12:47.3067521Z 
+2026-12-26T10:12:47.3187444Z ##[end-action id=__dtolnay_rust-toolchain.__run_4;outcome=success;conclusion=success;duration_ms=8595]
+2026-12-26T10:12:47.3196083Z ##[start-action display=rustup default stable;id=__dtolnay_rust-toolchain.__run_5]
+2026-12-26T10:12:47.3214653Z ##[group]Run rustup default "$toolchain" --force-non-host
+2026-12-26T10:12:47.3215088Z [36;1mrustup default "$toolchain" --force-non-host[0m
+2026-12-26T10:12:47.3243640Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-26T10:12:47.3244192Z env:
+2026-12-26T10:12:47.3244562Z   CARGO_HOME: /home/runner/.cargo
+2026-12-26T10:12:47.3244804Z   toolchain: stable
+2026-12-26T10:12:47.3245060Z ##[endgroup]
+2026-12-26T10:12:47.3321978Z info: using existing install for stable-x86_64-unknown-linux-gnu
+2026-12-26T10:12:47.3325294Z info: default toolchain set to stable-x86_64-unknown-linux-gnu
+2026-12-26T10:12:47.3325786Z 
+2026-12-26T10:12:47.3372239Z   stable-x86_64-unknown-linux-gnu unchanged - rustc 1.101.0 (4fe83d837 2026-12-22)
+2026-12-26T10:12:47.3372777Z 
+2026-12-26T10:12:47.3383830Z ##[end-action id=__dtolnay_rust-toolchain.__run_5;outcome=success;conclusion=success;duration_ms=18]
+2026-12-26T10:12:47.3387288Z ##[start-action display=Create cachekey;id=__dtolnay_rust-toolchain.rustc-version]
+2026-12-26T10:12:47.3402756Z ##[group]Run DATE=$(rustc +"$toolchain" --version --verbose | sed -ne 's/^commit-date: \(20[0-9][0-9]\)-\([01][0-9]\)-\([0-3][0-9]\)$/\1\2\3/p')
+2026-12-26T10:12:47.3403444Z [36;1mDATE=$(rustc +"$toolchain" --version --verbose | sed -ne 's/^commit-date: \(20[0-9][0-9]\)-\([01][0-9]\)-\([0-3][0-9]\)$/\1\2\3/p')[0m
+2026-12-26T10:12:47.3403994Z [36;1mHASH=$(rustc +"$toolchain" --version --verbose | sed -ne 's/^commit-hash: //p')[0m
+2026-12-26T10:12:47.3405112Z [36;1mecho "cachekey=$(echo $DATE$HASH | head -c12)" >> $GITHUB_OUTPUT[0m
+2026-12-26T10:12:47.3426309Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-26T10:12:47.3426682Z env:
+2026-12-26T10:12:47.3426925Z   CARGO_HOME: /home/runner/.cargo
+2026-12-26T10:12:47.3427208Z   toolchain: stable
+2026-12-26T10:12:47.3427483Z ##[endgroup]
+2026-12-26T10:12:47.3657011Z ##[end-action id=__dtolnay_rust-toolchain.rustc-version;outcome=success;conclusion=success;duration_ms=26]
+2026-12-26T10:12:47.3659247Z ##[start-action display=Disable incremental compilation;id=__dtolnay_rust-toolchain.__run_6]
+2026-12-26T10:12:47.3674936Z ##[group]Run if [ -z "${CARGO_INCREMENTAL+set}" ]; then
+2026-12-26T10:12:47.3675336Z [36;1mif [ -z "${CARGO_INCREMENTAL+set}" ]; then[0m
+2026-12-26T10:12:47.3675641Z [36;1m  echo CARGO_INCREMENTAL=0 >> $GITHUB_ENV[0m
+2026-12-26T10:12:47.3675919Z [36;1mfi[0m
+2026-12-26T10:12:47.3696681Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-26T10:12:47.3697058Z env:
+2026-12-26T10:12:47.3697300Z   CARGO_HOME: /home/runner/.cargo
+2026-12-26T10:12:47.3697550Z ##[endgroup]
+2026-12-26T10:12:47.3736930Z ##[end-action id=__dtolnay_rust-toolchain.__run_6;outcome=success;conclusion=success;duration_ms=7]
+2026-12-26T10:12:47.3738886Z ##[start-action display=Enable colors in Cargo output;id=__dtolnay_rust-toolchain.__run_7]
+2026-12-26T10:12:47.3753716Z ##[group]Run if [ -z "${CARGO_TERM_COLOR+set}" ]; then
+2026-12-26T10:12:47.3754334Z [36;1mif [ -z "${CARGO_TERM_COLOR+set}" ]; then[0m
+2026-12-26T10:12:47.3754648Z [36;1m  echo CARGO_TERM_COLOR=always >> $GITHUB_ENV[0m
+2026-12-26T10:12:47.3754969Z [36;1mfi[0m
+2026-12-26T10:12:47.3774474Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-26T10:12:47.3774797Z env:
+2026-12-26T10:12:47.3775025Z   CARGO_HOME: /home/runner/.cargo
+2026-12-26T10:12:47.3775336Z   CARGO_INCREMENTAL: 0
+2026-12-26T10:12:47.3775564Z ##[endgroup]
+2026-12-26T10:12:47.3815011Z ##[end-action id=__dtolnay_rust-toolchain.__run_7;outcome=success;conclusion=success;duration_ms=7]
+2026-12-26T10:12:47.3818060Z ##[start-action display=Enable Cargo sparse registry;id=__dtolnay_rust-toolchain.__run_8]
+2026-12-26T10:12:47.3834975Z ##[group]Run # implemented in 1.66, stabilized in 1.68, made default in 1.70
+2026-12-26T10:12:47.3835454Z [36;1m# implemented in 1.66, stabilized in 1.68, made default in 1.70[0m
+2026-12-26T10:12:47.3836092Z [36;1mif [ -z "${CARGO_REGISTRIES_CRATES_IO_PROTOCOL+set}" -o -f "/home/runner/work/_temp"/.implicit_cargo_registries_crates_io_protocol ]; then[0m
+2026-12-26T10:12:47.3836678Z [36;1m  if rustc +"$toolchain" --version --verbose | grep -q '^release: 1\.6[89]\.'; then[0m
+2026-12-26T10:12:47.3837154Z [36;1m    touch "/home/runner/work/_temp"/.implicit_cargo_registries_crates_io_protocol || true[0m
+2026-12-26T10:12:47.3837738Z [36;1m    echo CARGO_REGISTRIES_CRATES_IO_PROTOCOL=sparse >> $GITHUB_ENV[0m
+2026-12-26T10:12:47.3838168Z [36;1m  elif rustc +"$toolchain" --version --verbose | grep -q '^release: 1\.6[67]\.'; then[0m
+2026-12-26T10:12:47.3838648Z [36;1m    touch "/home/runner/work/_temp"/.implicit_cargo_registries_crates_io_protocol || true[0m
+2026-12-26T10:12:47.3839156Z [36;1m    echo CARGO_REGISTRIES_CRATES_IO_PROTOCOL=git >> $GITHUB_ENV[0m
+2026-12-26T10:12:47.3839477Z [36;1m  fi[0m
+2026-12-26T10:12:47.3839682Z [36;1mfi[0m
+2026-12-26T10:12:47.3859339Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-26T10:12:47.3859701Z env:
+2026-12-26T10:12:47.3859934Z   CARGO_HOME: /home/runner/.cargo
+2026-12-26T10:12:47.3860189Z   CARGO_INCREMENTAL: 0
+2026-12-26T10:12:47.3860451Z   CARGO_TERM_COLOR: always
+2026-12-26T10:12:47.3860685Z   toolchain: stable
+2026-12-26T10:12:47.3860891Z ##[endgroup]
+2026-12-26T10:12:47.4054959Z ##[end-action id=__dtolnay_rust-toolchain.__run_8;outcome=success;conclusion=success;duration_ms=23]
+2026-12-26T10:12:47.4058349Z ##[start-action display=Work around spurious network errors in curl 8.0;id=__dtolnay_rust-toolchain.__run_9]
+2026-12-26T10:12:47.4073348Z ##[group]Run # https://rust-lang.zulipchat.com/#narrow/stream/246057-t-cargo/topic/timeout.20investigation
+2026-12-26T10:12:47.4073972Z [36;1m# https://rust-lang.zulipchat.com/#narrow/stream/246057-t-cargo/topic/timeout.20investigation[0m
+2026-12-26T10:12:47.4074995Z [36;1mif rustc +"$toolchain" --version --verbose | grep -q '^release: 1\.7[01]\.'; then[0m
+2026-12-26T10:12:47.4075469Z [36;1m  echo CARGO_HTTP_MULTIPLEXING=false >> $GITHUB_ENV[0m
+2026-12-26T10:12:47.4075774Z [36;1mfi[0m
+2026-12-26T10:12:47.4095770Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-26T10:12:47.4096134Z env:
+2026-12-26T10:12:47.4096445Z   CARGO_HOME: /home/runner/.cargo
+2026-12-26T10:12:47.4096685Z   CARGO_INCREMENTAL: 0
+2026-12-26T10:12:47.4096934Z   CARGO_TERM_COLOR: always
+2026-12-26T10:12:47.4097166Z   toolchain: stable
+2026-12-26T10:12:47.4097385Z ##[endgroup]
+2026-12-26T10:12:47.4215710Z ##[end-action id=__dtolnay_rust-toolchain.__run_9;outcome=success;conclusion=success;duration_ms=15]
+2026-12-26T10:12:47.4219761Z ##[start-action display=rustc +stable --version --verbose;id=__dtolnay_rust-toolchain.__run_10]
+2026-12-26T10:12:47.4233986Z ##[group]Run rustc +"$toolchain" --version --verbose
+2026-12-26T10:12:47.4234816Z [36;1mrustc +"$toolchain" --version --verbose[0m
+2026-12-26T10:12:47.4254715Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-26T10:12:47.4255061Z env:
+2026-12-26T10:12:47.4255281Z   CARGO_HOME: /home/runner/.cargo
+2026-12-26T10:12:47.4255551Z   CARGO_INCREMENTAL: 0
+2026-12-26T10:12:47.4255804Z   CARGO_TERM_COLOR: always
+2026-12-26T10:12:47.4256048Z   toolchain: stable
+2026-12-26T10:12:47.4256327Z ##[endgroup]
+2026-12-26T10:12:47.4358191Z rustc 1.101.0 (4fe83d837 2026-12-22)
+2026-12-26T10:12:47.4358573Z binary: rustc
+2026-12-26T10:12:47.4359017Z commit-hash: 4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25
+2026-12-26T10:12:47.4359385Z commit-date: 2026-12-22
+2026-12-26T10:12:47.4359665Z host: x86_64-unknown-linux-gnu
+2026-12-26T10:12:47.4360000Z release: 1.101.0
+2026-12-26T10:12:47.4360288Z LLVM version: 23.1.8
+2026-12-26T10:12:47.4369453Z ##[end-action id=__dtolnay_rust-toolchain.__run_10;outcome=success;conclusion=success;duration_ms=14]
+2026-12-26T10:12:47.4468746Z ##[group]Run Swatinem/rust-cache@v2
+2026-12-26T10:12:47.4469019Z with:
+2026-12-26T10:12:47.4469276Z   prefix-key: v0-rust
+2026-12-26T10:12:47.4469519Z   add-job-id-key: true
+2026-12-26T10:12:47.4469770Z   add-rust-environment-hash-key: true
+2026-12-26T10:12:47.4470066Z   cache-targets: true
+2026-12-26T10:12:47.4470298Z   cache-all-crates: false
+2026-12-26T10:12:47.4470566Z   cache-workspace-crates: false
+2026-12-26T10:12:47.4470847Z   save-if: true
+2026-12-26T10:12:47.4471070Z   cache-provider: github
+2026-12-26T10:12:47.4471330Z   cache-bin: true
+2026-12-26T10:12:47.4471558Z   lookup-only: false
+2026-12-26T10:12:47.4471811Z   cmd-format: {0}
+2026-12-26T10:12:47.4472068Z env:
+2026-12-26T10:12:47.4472274Z   CARGO_HOME: /home/runner/.cargo
+2026-12-26T10:12:47.4472594Z   CARGO_INCREMENTAL: 0
+2026-12-26T10:12:47.4472828Z   CARGO_TERM_COLOR: always
+2026-12-26T10:12:47.4473072Z ##[endgroup]
+2026-12-26T10:12:47.6225709Z ##[group]Cache Configuration
+2026-12-26T10:12:47.6226895Z Cache Provider:
+2026-12-26T10:12:47.6227310Z     github
+2026-12-26T10:12:47.6227639Z Workspaces:
+2026-12-26T10:12:47.6228022Z     /home/runner/work/wire/wire
+2026-12-26T10:12:47.6228434Z Cache Paths:
+2026-12-26T10:12:47.6228792Z     /home/runner/.cargo/bin
+2026-12-26T10:12:47.6229232Z     /home/runner/.cargo/.crates.toml
+2026-12-26T10:12:47.6229650Z     /home/runner/.cargo/.crates2.json
+2026-12-26T10:12:47.6230074Z     /home/runner/.cargo/registry
+2026-12-26T10:12:47.6230457Z     /home/runner/.cargo/git
+2026-12-26T10:12:47.6230892Z     /home/runner/work/wire/wire/target
+2026-12-26T10:12:47.6231303Z Restore Key:
+2026-12-26T10:12:47.6231668Z     v0-rust-check-Linux-x64-15d7adf4
+2026-12-26T10:12:47.6232045Z Cache Key:
+2026-12-26T10:12:47.6232371Z     v0-rust-check-Linux-x64-15d7adf4-ed433221
+2026-12-26T10:12:47.6232747Z .. Prefix:
+2026-12-26T10:12:47.6233095Z   - v0-rust-check-Linux-x64
+2026-12-26T10:12:47.6233413Z .. Environment considered:
+2026-12-26T10:12:47.6233747Z   - Rust Versions:
+2026-12-26T10:12:47.6234527Z     - 1.101.0 x86_64-unknown-linux-gnu 4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25
+2026-12-26T10:12:47.6235079Z   - CARGO_HOME
+2026-12-26T10:12:47.6235358Z   - CARGO_INCREMENTAL
+2026-12-26T10:12:47.6235625Z   - CARGO_TERM_COLOR
+2026-12-26T10:12:47.6235951Z .. Lockfiles considered:
+2026-12-26T10:12:47.6236321Z   - /home/runner/work/wire/wire/crates/wire-auth/Cargo.toml
+2026-12-26T10:12:47.6236815Z   - /home/runner/work/wire/wire/crates/wire-core/Cargo.toml
+2026-12-26T10:12:47.6237306Z   - /home/runner/work/wire/wire/crates/wire-daemon/Cargo.toml
+2026-12-26T10:12:47.6237656Z   - /home/runner/work/wire/wire/crates/wire-index/Cargo.toml
+2026-12-26T10:12:47.6238093Z   - /home/runner/work/wire/wire/crates/wire-mesh/Cargo.toml
+2026-12-26T10:12:47.6238437Z   - /home/runner/work/wire/wire/crates/wire-sandbox/Cargo.toml
+2026-12-26T10:12:47.6238813Z   - /home/runner/work/wire/wire/crates/wire-tools/Cargo.toml
+2026-12-26T10:12:47.6239154Z   - /home/runner/work/wire/wire/crates/wire-trace/Cargo.toml
+2026-12-26T10:12:47.6239502Z   - /home/runner/work/wire/wire/crates/wire-tunnel/Cargo.toml
+2026-12-26T10:12:47.6239846Z   - /home/runner/work/wire/wire/crates/wire-wasm/Cargo.toml
+2026-12-26T10:12:47.6240393Z ##[endgroup]
+2026-12-26T10:12:47.6240546Z 
+2026-12-26T10:12:47.6240643Z ... Restoring cache ...
+2026-12-26T10:12:47.8651517Z Cache hit for restore-key: v0-rust-check-Linux-x64-15d7adf4-96999bc6
+2026-12-26T10:12:49.1912552Z Received 0 of 316249746 (0.0%), 0.0 MBs/sec
+2026-12-26T10:12:50.1946243Z Received 62914560 of 316249746 (19.9%), 30.0 MBs/sec
+2026-12-26T10:12:51.1938830Z Received 180355072 of 316249746 (57.0%), 57.3 MBs/sec
+2026-12-26T10:12:52.1920652Z Received 301989888 of 316249746 (95.5%), 72.0 MBs/sec
+2026-12-26T10:12:52.4535906Z Received 316249746 of 316249746 (100.0%), 70.8 MBs/sec
+2026-12-26T10:12:52.4536494Z Cache Size: ~302 MB (316249746 B)
+2026-12-26T10:12:52.4616026Z [command]/usr/bin/tar -xf /home/runner/work/_temp/7fb102ee-fe8d-4918-a098-79e335fb3c96/cache.tzst -P -C /home/runner/work/wire/wire --use-compress-program unzstd
+2026-12-26T10:12:53.5418194Z Cache restored successfully
+2026-12-26T10:12:53.5515929Z Restored from cache key "v0-rust-check-Linux-x64-15d7adf4-96999bc6" full match: false.
+2026-12-26T10:12:53.5700971Z ##[group]Run cargo fmt --all -- --check
+2026-12-26T10:12:53.5701316Z [36;1mcargo fmt --all -- --check[0m
+2026-12-26T10:12:53.5731118Z shell: /usr/bin/bash -e {0}
+2026-12-26T10:12:53.5731407Z env:
+2026-12-26T10:12:53.5731622Z   CARGO_HOME: /home/runner/.cargo
+2026-12-26T10:12:53.5731927Z   CARGO_INCREMENTAL: 0
+2026-12-26T10:12:53.5732282Z   CARGO_TERM_COLOR: always
+2026-12-26T10:12:53.5732558Z   CACHE_ON_FAILURE: false
+2026-12-26T10:12:53.5732798Z ##[endgroup]
+2026-12-26T10:12:53.7060025Z ##[group]Run cargo check --workspace --all-targets
+2026-12-26T10:12:53.7060407Z [36;1mcargo check --workspace --all-targets[0m
+2026-12-26T10:12:53.7087594Z shell: /usr/bin/bash -e {0}
+2026-12-26T10:12:53.7087958Z env:
+2026-12-26T10:12:53.7088181Z   CARGO_HOME: /home/runner/.cargo
+2026-12-26T10:12:53.7088557Z   CARGO_INCREMENTAL: 0
+2026-12-26T10:12:53.7088838Z   CARGO_TERM_COLOR: always
+2026-12-26T10:12:53.7089080Z   CACHE_ON_FAILURE: false
+2026-12-26T10:12:53.7089347Z ##[endgroup]
+2026-12-26T10:12:53.7390537Z [1m[92m    Updating[0m crates.io index
+2026-12-26T10:12:54.6268420Z [1m[92m     Locking[0m 352 packages to highest compatible versions
+2026-12-26T10:12:54.6280043Z [1m[92m      Adding[0m aes-gcm v0.10.3 [1m[33m(available: v0.11.1)[0m
+2026-12-26T10:12:54.6306473Z [1m[92m      Adding[0m argon2 v0.5.3 [1m[33m(available: v0.6.0)[0m
+2026-12-26T10:12:54.6529158Z [1m[92m      Adding[0m dirs v6.0.0 [1m[33m(available: v7.0.0)[0m
+2026-12-26T10:12:54.6551815Z [1m[92m      Adding[0m generic-array v0.14.7 [1m[33m(available: v0.14.9)[0m
+2026-12-26T10:12:54.6698797Z [1m[92m      Adding[0m lru v0.12.5 [1m[33m(available: v0.19.2)[0m
+2026-12-26T10:12:54.6700537Z [1m[92m      Adding[0m matchit v0.8.4 [1m[33m(available: v0.8.6)[0m
+2026-12-26T10:12:54.6702574Z [1m[92m      Adding[0m mimalloc v0.1.52 [1m[33m(available: v3.7.3)[0m
+2026-12-26T10:12:54.6719982Z [1m[92m      Adding[0m notify v7.0.0 [1m[33m(available: v9.0.1)[0m
+2026-12-26T10:12:54.6796544Z [1m[92m      Adding[0m rand v0.8.8 [1m[33m(available: v0.10.5)[0m
+2026-12-26T10:12:54.6809726Z [1m[92m      Adding[0m rcgen v0.13.2 [1m[33m(available: v0.14.12)[0m
+2026-12-26T10:12:54.6870268Z [1m[92m      Adding[0m reqwest v0.12.28 [1m[33m(available: v0.13.5)[0m
+2026-12-26T10:12:54.7024887Z [1m[92m      Adding[0m sha2 v0.10.9 [1m[33m(available: v0.11.3)[0m
+2026-12-26T10:12:54.7100592Z [1m[92m      Adding[0m sysinfo v0.33.1 [1m[33m(available: v0.40.5)[0m
+2026-12-26T10:12:54.7170808Z [1m[92m      Adding[0m toml v0.8.23 [1m[33m(available: v1.2.3+spec-1.1.0)[0m
+2026-12-26T10:12:54.7201547Z [1m[92m      Adding[0m tower-http v0.6.11 [1m[33m(available: v0.7.1)[0m
+2026-12-26T10:12:54.7255932Z [1m[92m      Adding[0m wasmi v0.40.0 [1m[33m(available: v2.0.6)[0m
+2026-12-26T10:12:54.7575471Z [1m[92m      Adding[0m windows-sys v0.59.0 [1m[33m(available: v0.101.0)[0m
+2026-12-26T10:12:54.7817299Z [1m[92m Downloading[0m crates ...
+2026-12-26T10:12:55.1849268Z [1m[92m  Downloaded[0m arrayvec v0.7.9
+2026-12-26T10:12:55.1858803Z [1m[92m  Downloaded[0m allocator-api2 v0.2.22
+2026-12-26T10:12:55.1870473Z [1m[92m  Downloaded[0m bitflags v1.3.2
+2026-12-26T10:12:55.1882327Z [1m[92m  Downloaded[0m blake3 v1.8.9
+2026-12-26T10:12:55.1920458Z [1m[92m  Downloaded[0m constant_time_eq v0.6.2
+2026-12-26T10:12:55.1928599Z [1m[92m  Downloaded[0m data-encoding v2.11.1
+2026-12-26T10:12:55.1933766Z [1m[92m  Downloaded[0m deranged v0.5.9
+2026-12-26T10:12:55.1941691Z [1m[92m  Downloaded[0m downcast-rs v1.2.1
+2026-12-26T10:12:55.1947167Z [1m[92m  Downloaded[0m enumflags2 v0.7.12
+2026-12-26T10:12:55.1952660Z [1m[92m  Downloaded[0m enumflags2_derive v0.7.12
+2026-12-26T10:12:55.1956111Z [1m[92m  Downloaded[0m filetime v0.2.30
+2026-12-26T10:12:55.1962736Z [1m[92m  Downloaded[0m futures-macro v0.3.34
+2026-12-26T10:12:55.1967260Z [1m[92m  Downloaded[0m foldhash v0.1.5
+2026-12-26T10:12:55.1972693Z [1m[92m  Downloaded[0m getrandom v0.3.4
+2026-12-26T10:12:55.1988394Z [1m[92m  Downloaded[0m hashbrown v0.15.5
+2026-12-26T10:12:55.2014462Z [1m[92m  Downloaded[0m inotify v0.10.2
+2026-12-26T10:12:55.2021916Z [1m[92m  Downloaded[0m instant v0.1.13
+2026-12-26T10:12:55.2026274Z [1m[92m  Downloaded[0m inotify-sys v0.1.8
+2026-12-26T10:12:55.2031846Z [1m[92m  Downloaded[0m landlock v0.4.8
+2026-12-26T10:12:55.2044335Z [1m[92m  Downloaded[0m libm v0.2.16
+2026-12-26T10:12:55.2088096Z [1m[92m  Downloaded[0m lru v0.12.5
+2026-12-26T10:12:55.2093477Z [1m[92m  Downloaded[0m num-conv v0.2.2
+2026-12-26T10:12:55.2095574Z [1m[92m  Downloaded[0m notify-types v1.0.1
+2026-12-26T10:12:55.2108273Z [1m[92m  Downloaded[0m multi-stash v0.2.0
+2026-12-26T10:12:55.2111448Z [1m[92m  Downloaded[0m notify v7.0.0
+2026-12-26T10:12:55.2119706Z [1m[92m  Downloaded[0m pem v3.0.6
+2026-12-26T10:12:55.2125752Z [1m[92m  Downloaded[0m powerfmt v0.2.1
+2026-12-26T10:12:55.2131838Z [1m[92m  Downloaded[0m rand v0.9.5
+2026-12-26T10:12:55.2150080Z [1m[92m  Downloaded[0m rand_core v0.9.5
+2026-12-26T10:12:55.2157644Z [1m[92m  Downloaded[0m rand_chacha v0.9.0
+2026-12-26T10:12:55.2162076Z [1m[92m  Downloaded[0m rcgen v0.13.2
+2026-12-26T10:12:55.2177787Z [1m[92m  Downloaded[0m sha1 v0.10.7
+2026-12-26T10:12:55.2181574Z [1m[92m  Downloaded[0m spin v0.9.9
+2026-12-26T10:12:55.2191770Z [1m[92m  Downloaded[0m string-interner v0.18.0
+2026-12-26T10:12:55.2201831Z [1m[92m  Downloaded[0m time v0.3.55
+2026-12-26T10:12:55.2264624Z [1m[92m  Downloaded[0m time-core v0.1.9
+2026-12-26T10:12:55.2270564Z [1m[92m  Downloaded[0m tokio-tungstenite v0.29.0
+2026-12-26T10:12:55.2279064Z [1m[92m  Downloaded[0m tungstenite v0.29.0
+2026-12-26T10:12:55.2294890Z [1m[92m  Downloaded[0m wasmi_collections v0.40.0
+2026-12-26T10:12:55.2301002Z [1m[92m  Downloaded[0m wasmi_ir v0.40.0
+2026-12-26T10:12:55.2307896Z [1m[92m  Downloaded[0m wasmi_core v0.40.0
+2026-12-26T10:12:55.2313192Z [1m[92m  Downloaded[0m wasmi v0.40.0
+2026-12-26T10:12:55.2397024Z [1m[92m  Downloaded[0m wasmparser v0.221.3
+2026-12-26T10:12:55.2434771Z [1m[92m  Downloaded[0m yasna v0.5.2
+2026-12-26T10:12:55.5477137Z [1m[92m    Checking[0m mio v1.2.6
+2026-12-26T10:12:55.5511532Z [1m[92m    Checking[0m rand_core v0.10.1
+2026-12-26T10:12:55.5532999Z [1m[92m   Compiling[0m getrandom v0.4.4
+2026-12-26T10:12:55.5575071Z [1m[92m    Checking[0m smallvec v1.16.7
+2026-12-26T10:12:55.6075762Z [1m[92m   Compiling[0m cpufeatures v0.3.2
+2026-12-26T10:12:55.6409927Z [1m[92m   Compiling[0m rustversion v1.0.23
+2026-12-26T10:12:55.7100749Z [1m[92m    Checking[0m tokio v1.55.0
+2026-12-26T10:12:55.8482431Z [1m[92m    Checking[0m arrayvec v0.7.9
+2026-12-26T10:12:55.8856137Z [1m[92m    Checking[0m uuid v1.30.0
+2026-12-26T10:12:55.9566083Z [1m[92m   Compiling[0m blake3 v1.8.9
+2026-12-26T10:12:56.0595955Z [1m[92m    Checking[0m allocator-api2 v0.2.22
+2026-12-26T10:12:56.0835252Z [1m[92m   Compiling[0m constant_time_eq v0.6.2
+2026-12-26T10:12:56.1106144Z [1m[92m    Checking[0m slab v0.4.12
+2026-12-26T10:12:56.1660368Z [1m[92m    Checking[0m foldhash v0.1.5
+2026-12-26T10:12:56.2126990Z [1m[92m   Compiling[0m futures-macro v0.3.34
+2026-12-26T10:12:56.2312643Z [1m[92m    Checking[0m hashbrown v0.15.5
+2026-12-26T10:12:56.5152779Z [1m[92m    Checking[0m lru v0.12.5
+2026-12-26T10:12:56.5616222Z [1m[92m    Checking[0m futures-task v0.3.34
+2026-12-26T10:12:56.6102439Z [1m[92m    Checking[0m futures-util v0.3.34
+2026-12-26T10:12:56.6104949Z [1m[92m   Compiling[0m getrandom v0.3.4
+2026-12-26T10:12:56.7321625Z [1m[92m   Compiling[0m cfg_aliases v0.2.2
+2026-12-26T10:12:56.7533400Z [1m[92m   Compiling[0m inotify-sys v0.1.8
+2026-12-26T10:12:56.8584775Z [1m[92m    Checking[0m tempfile v3.27.0
+2026-12-26T10:12:56.9582455Z [1m[92m    Checking[0m icu_normalizer v2.4.0
+2026-12-26T10:12:57.1310220Z [1m[92m   Compiling[0m syn v2.0.119
+2026-12-26T10:12:57.6625759Z [1m[92m   Compiling[0m libm v0.2.16
+2026-12-26T10:12:57.7780028Z [1m[92m   Compiling[0m filetime v0.2.30
+2026-12-26T10:12:57.7933758Z [1m[92m    Checking[0m idna_adapter v1.2.2
+2026-12-26T10:12:57.8926288Z [1m[92m    Checking[0m instant v0.1.13
+2026-12-26T10:12:57.9015404Z [1m[92m    Checking[0m bitflags v1.3.2
+2026-12-26T10:12:57.9115599Z [1m[92m    Checking[0m notify-types v1.0.1
+2026-12-26T10:12:57.9161865Z [1m[92m    Checking[0m inotify v0.10.2
+2026-12-26T10:12:57.9895875Z [1m[92m    Checking[0m rand_core v0.9.5
+2026-12-26T10:12:58.0135568Z [1m[92m    Checking[0m idna v1.1.0
+2026-12-26T10:12:58.1340120Z [1m[92m   Compiling[0m quinn-udp v0.5.16
+2026-12-26T10:12:58.2625671Z [1m[92m    Checking[0m chacha20 v0.10.2
+2026-12-26T10:12:58.3616083Z [1m[92m    Checking[0m wire-core v2.0.0 (/home/runner/work/wire/wire/crates/wire-core)
+2026-12-26T10:12:58.3785850Z [1m[92m    Checking[0m hyper v1.13.1
+2026-12-26T10:12:58.5766359Z [1m[92m    Checking[0m tower v0.5.3
+2026-12-26T10:12:58.5884546Z [1m[92m   Compiling[0m enumflags2_derive v0.7.12
+2026-12-26T10:12:58.8326410Z [1m[92m    Checking[0m enumflags2 v0.7.12
+2026-12-26T10:12:58.8463623Z [1m[92m    Checking[0m tokio-util v0.7.20
+2026-12-26T10:12:58.8573016Z [1m[92m    Checking[0m hyper-util v0.1.22
+2026-12-26T10:12:58.8950030Z [1m[92m    Checking[0m num-conv v0.2.2
+2026-12-26T10:12:58.9135773Z [1m[92m   Compiling[0m wasmparser v0.221.3
+2026-12-26T10:12:58.9575795Z [1m[92m    Checking[0m powerfmt v0.2.1
+2026-12-26T10:12:59.0025916Z [1m[92m    Checking[0m time-core v0.1.9
+2026-12-26T10:12:59.0165901Z [1m[92m    Checking[0m deranged v0.5.9
+2026-12-26T10:12:59.0445589Z [1m[92m    Checking[0m downcast-rs v1.2.1
+2026-12-26T10:12:59.0625630Z [1m[92m    Checking[0m wasmi_core v0.40.0
+2026-12-26T10:12:59.1045961Z [1m[92m    Checking[0m landlock v0.4.8
+2026-12-26T10:12:59.2835860Z [1m[92m    Checking[0m rand v0.10.5
+2026-12-26T10:12:59.2879647Z [1m[92m    Checking[0m async-compression v0.4.55
+2026-12-26T10:12:59.4376376Z [1m[92m    Checking[0m tokio-rustls v0.26.6
+2026-12-26T10:12:59.5581894Z [1m[92m    Checking[0m url v2.5.9
+2026-12-26T10:12:59.5981673Z [1m[92m    Checking[0m rand_chacha v0.9.0
+2026-12-26T10:12:59.6173977Z [1m[92m    Checking[0m notify v7.0.0
+2026-12-26T10:12:59.6876119Z [1m[92m    Checking[0m parking_lot_core v0.9.12
+2026-12-26T10:12:59.7089631Z [1m[92m    Checking[0m time v0.3.55
+2026-12-26T10:12:59.7295568Z [1m[92m   Compiling[0m quinn v0.11.12
+2026-12-26T10:12:59.7946547Z [1m[92m    Checking[0m rand_pcg v0.10.3
+2026-12-26T10:12:59.8008722Z [1m[92m    Checking[0m tinyvec v1.13.3
+2026-12-26T10:12:59.8205532Z [1m[92m    Checking[0m lru-slab v0.1.3
+2026-12-26T10:12:59.8435453Z [1m[92m    Checking[0m rustc-hash v2.1.5
+2026-12-26T10:12:59.8645617Z [1m[92m    Checking[0m parking_lot v0.12.5
+2026-12-26T10:12:59.8728981Z [1m[92m    Checking[0m hyper-rustls v0.27.11
+2026-12-26T10:12:59.9385806Z [1m[92m    Checking[0m tower-http v0.6.11
+2026-12-26T10:12:59.9475295Z [1m[92m    Checking[0m rand v0.9.5
+2026-12-26T10:13:00.0016032Z [1m[92m    Checking[0m quinn-proto v0.11.19
+2026-12-26T10:13:00.1135934Z [1m[92m    Checking[0m yasna v0.5.2
+2026-12-26T10:13:00.2485908Z [1m[92m    Checking[0m wasmi_ir v0.40.0
+2026-12-26T10:13:00.3522301Z [1m[92m    Checking[0m pem v3.0.6
+2026-12-26T10:13:00.4155968Z [1m[92m    Checking[0m sha1 v0.10.7
+2026-12-26T10:13:00.4836095Z [1m[92m    Checking[0m data-encoding v2.11.1
+2026-12-26T10:13:00.6396638Z [1m[92m    Checking[0m multi-stash v0.2.0
+2026-12-26T10:13:00.6997389Z [1m[92m    Checking[0m wasmi_collections v0.40.0
+2026-12-26T10:13:00.8306172Z [1m[92m    Checking[0m spin v0.9.9
+2026-12-26T10:13:00.8905705Z [1m[92m    Checking[0m tungstenite v0.29.0
+2026-12-26T10:13:01.1685867Z [1m[92m    Checking[0m rcgen v0.13.2
+2026-12-26T10:13:01.4006287Z [1m[92m    Checking[0m reqwest v0.12.28
+2026-12-26T10:13:01.8566329Z [1m[92m    Checking[0m arboard v3.7.0
+2026-12-26T10:13:01.9516385Z [1m[92m    Checking[0m wire-index v2.0.0 (/home/runner/work/wire/wire/crates/wire-index)
+2026-12-26T10:13:02.0000429Z [1m[92m    Checking[0m wire-sandbox v2.0.0 (/home/runner/work/wire/wire/crates/wire-sandbox)
+2026-12-26T10:13:02.0936840Z [1m[92m    Checking[0m wire-auth v2.0.0 (/home/runner/work/wire/wire/crates/wire-auth)
+2026-12-26T10:13:02.1555991Z [1m[92m    Checking[0m tokio-tungstenite v0.29.0
+2026-12-26T10:13:02.2305911Z [1m[92m    Checking[0m tracing-subscriber v0.3.24
+2026-12-26T10:13:02.2582807Z [1m[92m    Checking[0m wire-tunnel v2.0.0 (/home/runner/work/wire/wire/crates/wire-tunnel)
+2026-12-26T10:13:02.2886386Z [1m[92m    Checking[0m axum v0.8.9
+2026-12-26T10:13:02.4547764Z [1m[92m    Checking[0m wire-tools v2.0.0 (/home/runner/work/wire/wire/crates/wire-tools)
+2026-12-26T10:13:02.4640737Z [1m[92m    Checking[0m wasmi v0.40.0
+2026-12-26T10:13:02.9444403Z [1m[92m    Checking[0m wire-mesh v2.0.0 (/home/runner/work/wire/wire/crates/wire-mesh)
+2026-12-26T10:13:03.0635785Z [1m[92m    Checking[0m tokio-stream v0.1.19
+2026-12-26T10:13:03.2059771Z [1m[92m    Checking[0m wire-trace v2.0.0 (/home/runner/work/wire/wire/crates/wire-trace)
+2026-12-26T10:13:04.6562457Z [1m[92m    Checking[0m wire-wasm v2.0.0 (/home/runner/work/wire/wire/crates/wire-wasm)
+2026-12-26T10:13:04.8107497Z [1m[92m    Checking[0m wire-daemon v2.0.0 (/home/runner/work/wire/wire/crates/wire-daemon)
+2026-12-26T10:13:05.6576303Z [1m[92m    Finished[0m `dev` profile [unoptimized + debuginfo] target(s) in 11.93s
+2026-12-26T10:13:05.7460190Z ##[group]Run cargo clippy --workspace --all-targets -- -D warnings
+2026-12-26T10:13:05.7460699Z [36;1mcargo clippy --workspace --all-targets -- -D warnings[0m
+2026-12-26T10:13:05.7489494Z shell: /usr/bin/bash -e {0}
+2026-12-26T10:13:05.7489781Z env:
+2026-12-26T10:13:05.7490061Z   CARGO_HOME: /home/runner/.cargo
+2026-12-26T10:13:05.7490376Z   CARGO_INCREMENTAL: 0
+2026-12-26T10:13:05.7490610Z   CARGO_TERM_COLOR: always
+2026-12-26T10:13:05.7490875Z   CACHE_ON_FAILURE: false
+2026-12-26T10:13:05.7491108Z ##[endgroup]
+2026-12-26T10:13:05.9023162Z [1m[92m    Checking[0m wire-core v2.0.0 (/home/runner/work/wire/wire/crates/wire-core)
+2026-12-26T10:13:05.9069340Z [1m[92m    Checking[0m wire-sandbox v2.0.0 (/home/runner/work/wire/wire/crates/wire-sandbox)
+2026-12-26T10:13:05.9089040Z [1m[92m    Checking[0m wire-mesh v2.0.0 (/home/runner/work/wire/wire/crates/wire-mesh)
+2026-12-26T10:13:05.9090395Z [1m[92m    Checking[0m wire-wasm v2.0.0 (/home/runner/work/wire/wire/crates/wire-wasm)
+2026-12-26T10:13:05.9956257Z [1m[91merror[0m[1m: unneeded `return` statement[0m
+2026-12-26T10:13:06.0015525Z    [1m[94m--> [0mcrates/wire-sandbox/src/sandbox.rs:176:9
+2026-12-26T10:13:06.0016193Z     [1m[94m|[0m
+2026-12-26T10:13:06.0016649Z [1m[94m176[0m [1m[94m|[0m [1m[91m/[0m         return SandboxReport {
+2026-12-26T10:13:06.0017122Z [1m[94m177[0m [1m[94m|[0m [1m[91m|[0m             enabled: true,
+2026-12-26T10:13:06.0017593Z [1m[94m178[0m [1m[94m|[0m [1m[91m|[0m             enforced: true,
+2026-12-26T10:13:06.0018019Z [1m[94m179[0m [1m[94m|[0m [1m[91m|[0m             mechanism: if has_ll {
+2026-12-26T10:13:06.0018368Z [1m[94m...[0m   [1m[91m|[0m
+2026-12-26T10:13:06.0018690Z [1m[94m184[0m [1m[94m|[0m [1m[91m|[0m             warnings,
+2026-12-26T10:13:06.0019065Z [1m[94m185[0m [1m[94m|[0m [1m[91m|[0m         };
+2026-12-26T10:13:06.0019408Z     [1m[94m|[0m [1m[91m|_________^[0m
+2026-12-26T10:13:06.0019683Z     [1m[94m|[0m
+2026-12-26T10:13:06.0020235Z     [1m[94m= [0m[1mhelp[0m: for further information visit https://clippy.rust-lang.org/rust-1.101.0/index.html#needless_return
+2026-12-26T10:13:06.0028061Z     [1m[94m= [0m[1mnote[0m: `-D clippy::needless-return` implied by `-D warnings`
+2026-12-26T10:13:06.0029079Z     [1m[94m= [0m[1mhelp[0m: to override `-D warnings` add `#[allow(clippy::needless_return)]`
+2026-12-26T10:13:06.0029648Z [1m[96mhelp[0m: remove `return`
+2026-12-26T10:13:06.0030047Z     [1m[94m|[0m
+2026-12-26T10:13:06.0030513Z [1m[94m176[0m [92m~ [0m        [92mSandboxReport {[0m
+2026-12-26T10:13:06.0031015Z [1m[94m177[0m [92m+             enabled: true,[0m
+2026-12-26T10:13:06.0031499Z [1m[94m178[0m [92m+             enforced: true,[0m
+2026-12-26T10:13:06.0032047Z [1m[94m179[0m [92m+             mechanism: if has_ll {[0m
+2026-12-26T10:13:06.0032571Z [1m[94m180[0m [92m+                 "landlock+rlimit".to_string()[0m
+2026-12-26T10:13:06.0035057Z [1m[94m181[0m [92m+             } else {[0m
+2026-12-26T10:13:06.0035774Z [1m[94m182[0m [92m+                 "rlimit-fallback".to_string()[0m
+2026-12-26T10:13:06.0036465Z [1m[94m183[0m [92m+             },[0m
+2026-12-26T10:13:06.0036999Z [1m[94m184[0m [92m+             warnings,[0m
+2026-12-26T10:13:06.0037493Z [1m[94m185[0m [92m~         }[0m
+2026-12-26T10:13:06.0038102Z     [1m[94m|[0m
+2026-12-26T10:13:06.0038343Z 
+2026-12-26T10:13:06.0039168Z [1m[91merror[0m: could not compile `wire-sandbox` (lib) due to 1 previous error
+2026-12-26T10:13:06.0039974Z [1m[33mwarning[0m: build failed, waiting for other jobs to finish...
+2026-12-26T10:13:06.3468532Z ##[error]Process completed with exit code 101.
+2026-12-26T10:13:06.3570383Z Post job cleanup.
+2026-12-26T10:13:06.4229290Z [command]/usr/bin/git version
+2026-12-26T10:13:06.4260921Z git version 2.56.1
+2026-12-26T10:13:06.4285516Z Temporarily overriding HOME='/home/runner/work/_temp/e94648c2-668e-47be-8da2-7b900af3afd0' before making global git config changes
+2026-12-26T10:13:06.4286865Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-26T10:13:06.4289187Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/wire/wire
+2026-12-26T10:13:06.4319038Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-26T10:13:06.4342879Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-26T10:13:06.4556436Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-26T10:13:06.4572575Z http.https://github.com/.extraheader
+2026-12-26T10:13:06.4580551Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-26T10:13:06.4610941Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-26T10:13:06.4799963Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-26T10:13:06.4826234Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-26T10:13:06.5136414Z Cleaning up orphan processes
+2026-12-26T10:13:06.5503319Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
