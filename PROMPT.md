@@ -107,3 +107,5 @@ Do NOT finish until you have opened and visually inspected the live dashboard yo
    * [ ] Interactive Navigation: Click through EVERY sidebar tab, open ⌘K Command Palette, open the Beginner Setup Guide, test card hover spotlight, and verify layout alignment.
    * [ ] Anti-Slop Final Pass: If ANY spacing, contrast, border, font size, or alignment looks less than 10/10 in your screenshots, fix it and re-verify in Chrome until spotless.
  * Clean up any temporary test scripts/screenshots so the git working tree stays spotless, run cargo check --workspace (if cargo is available in this environment), and summarize every upgrade and Chrome verification check completed.
+ github repo - (https://github.com/ishatxt/wire)
+ website - (https://ishatxt.github.io/wire/)
