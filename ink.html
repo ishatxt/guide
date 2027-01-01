@@ -1,0 +1,2280 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#050506" />
+<meta name="ink-token" content="__INK_TOKEN__" />
+<title>ink</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23050506'/%3E%3Cpath d='M32 10L48 34L32 54L16 34Z' fill='%23FFFFFF'/%3E%3Cpath d='M32 10V36' stroke='%23050506' stroke-width='3.2' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='36' r='3.5' fill='%23050506'/%3E%3C/svg%3E" />
+<script>
+(() => {
+  const root = document.documentElement;
+  const get = (s, k) => { try { return s.getItem(k); } catch { return null; } };
+  if (get(localStorage, 'ink_theme') === 'light') root.dataset.theme = 'light';
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!still && get(localStorage, 'ink_intro') !== 'off' && !get(sessionStorage, 'ink_booted')) {
+    root.classList.add('booting');
+  }
+})();
+</script>
+<style>
+/* ── Monochrome + Optical Prism Tokens ───────────────────────────────── */
+:root {
+  color-scheme: dark;
+  --void: #050506;
+  --shell: rgba(10, 10, 12, 0.80);
+  --card: rgba(15, 15, 18, 0.68);
+  --raise: rgba(22, 22, 27, 0.88);
+  --raise-solid: #141418;
+  --well: rgba(4, 4, 5, 0.68);
+  --hover: rgba(255, 255, 255, 0.05);
+  --line: rgba(255, 255, 255, 0.085);
+  --line-strong: rgba(255, 255, 255, 0.18);
+  --catch: inset 0 1px 0 rgba(255, 255, 255, 0.095);
+  --shadow: 0 28px 70px -24px rgba(0, 0, 0, 0.88);
+
+  --ink: #F5F5F7;
+  --ink-2: #90909A;
+  --ink-3: #4E4E57;
+  --solid: #FFFFFF;
+  --on-solid: #050506;
+
+  /* Whisper-quiet chromatic prism refraction accents */
+  --prism-a: rgba(160, 215, 255, 0.22);
+  --prism-b: rgba(255, 255, 255, 0.56);
+  --prism-c: rgba(220, 185, 255, 0.20);
+  --prism-d: rgba(255, 210, 180, 0.16);
+  --bloom-1: rgba(255, 255, 255, 0.075);
+  --bloom-2: rgba(168, 210, 255, 0.065);
+  --bloom-3: rgba(220, 190, 255, 0.055);
+  --sheen: rgba(255, 255, 255, 0.045);
+
+  /* Crisp semantic accents for diffs & statuses only */
+  --ok: #4ADE80;
+  --ok-wash: rgba(74, 222, 128, 0.11);
+  --warn: #FBBF24;
+  --warn-wash: rgba(251, 191, 36, 0.12);
+  --err: #FB7185;
+  --err-wash: rgba(251, 113, 133, 0.13);
+
+  --sans: "Geist", "Inter", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --mono: "Geist Mono", "JetBrains Mono", "Cascadia Code", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --spring: cubic-bezier(0.16, 1, 0.3, 1);
+  --swift: cubic-bezier(0.3, 0.7, 0.2, 1);
+  --side: 252px;
+  --gap: 14px;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --void: #E8E8EC;
+  --shell: rgba(252, 252, 254, 0.78);
+  --card: rgba(255, 255, 255, 0.74);
+  --raise: rgba(255, 255, 255, 0.92);
+  --raise-solid: #FFFFFF;
+  --well: rgba(10, 10, 14, 0.042);
+  --hover: rgba(10, 10, 14, 0.048);
+  --line: rgba(10, 10, 14, 0.10);
+  --line-strong: rgba(10, 10, 14, 0.22);
+  --catch: inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  --shadow: 0 24px 60px -24px rgba(15, 15, 24, 0.24);
+
+  --ink: #09090B;
+  --ink-2: #5A5A64;
+  --ink-3: #A1A1AA;
+  --solid: #09090B;
+  --on-solid: #FFFFFF;
+
+  --prism-a: rgba(90, 165, 245, 0.34);
+  --prism-b: rgba(15, 15, 20, 0.55);
+  --prism-c: rgba(185, 125, 245, 0.30);
+  --prism-d: rgba(235, 150, 105, 0.24);
+  --bloom-1: rgba(255, 255, 255, 0.85);
+  --bloom-2: rgba(145, 195, 255, 0.16);
+  --bloom-3: rgba(210, 175, 255, 0.14);
+  --sheen: rgba(10, 10, 14, 0.03);
+
+  --ok: #15803D;
+  --ok-wash: rgba(21, 128, 61, 0.11);
+  --warn: #A16207;
+  --warn-wash: rgba(161, 98, 7, 0.13);
+  --err: #BE123C;
+  --err-wash: rgba(190, 18, 60, 0.10);
+}
+
+/* ── Base ─────────────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--void);
+  color: var(--ink);
+  font: 400 13.5px/1.5 var(--sans);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+/* Subtle atmospheric prism caustics behind the frosted glass surfaces */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(640px 440px at 220px 2%, var(--bloom-1), transparent 72%),
+    radial-gradient(780px 560px at 88% 102%, var(--bloom-2), transparent 70%),
+    radial-gradient(560px 420px at 8% 92%, var(--bloom-3), transparent 72%),
+    linear-gradient(125deg, transparent 42%, rgba(255, 255, 255, 0.018) 50%, transparent 58%);
+}
+
+h1, h2, h3, p, pre, dl, dd, ul, ol { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+h1 { font-size: 22px; line-height: 1.2; font-weight: 600; letter-spacing: -0.028em; }
+h2 { font-size: 14.5px; line-height: 1.35; font-weight: 560; letter-spacing: -0.014em; }
+h3 { font-size: 12.5px; line-height: 1.4; font-weight: 520; }
+button, input, select, textarea { font: inherit; color: inherit; font-variant-numeric: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
+button:disabled { cursor: not-allowed; opacity: 0.4; }
+code, .mono { font-family: var(--mono); font-size: 0.92em; letter-spacing: -0.01em; }
+svg.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+:focus-visible { outline: 2px solid var(--solid); outline-offset: 2px; }
+[hidden] { display: none !important; }
+.muted { color: var(--ink-2); }
+.ok { color: var(--ok); }
+.warn { color: var(--warn); }
+.err { color: var(--err); }
+.clip { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.scroll { overflow: auto; scrollbar-width: thin; scrollbar-color: var(--ink-3) transparent; overscroll-behavior: contain; }
+
+/* ── Shell (Floating Glass Rail + Main Stage) ─────────────────────────── */
+.app {
+  height: 100dvh;
+  display: grid;
+  grid-template-columns: var(--side) minmax(0, 1fr);
+  gap: 0 6px;
+  padding: 12px 0 0 12px;
+  transition: grid-template-columns 360ms var(--spring);
+}
+.app.slim { --side: 72px; }
+
+.side {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin-bottom: 12px;
+  padding: 14px 12px 12px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--shell);
+  backdrop-filter: blur(28px) saturate(130%);
+  -webkit-backdrop-filter: blur(28px) saturate(130%);
+  box-shadow: var(--catch), var(--shadow);
+  overflow: hidden;
+  z-index: 40;
+}
+.moving .card, .booting .card, .booting .side { backdrop-filter: none; -webkit-backdrop-filter: none; }
+
+.brand { display: flex; align-items: center; gap: 10px; height: 34px; margin-bottom: 14px; padding-left: 5px; }
+.brand-link { display: flex; align-items: center; gap: 10px; text-decoration: none; border-radius: 8px; min-width: 0; color: var(--ink); }
+.brand-link b { font-size: 19px; font-weight: 620; letter-spacing: -0.05em; }
+.mark { display: block; flex: none; width: 30px; height: 30px; overflow: visible; }
+.mark .nib-outline { stroke-dasharray: 1; transition: stroke-dashoffset 520ms var(--spring); }
+.brand-link:hover .nib-outline { animation: trace 620ms var(--spring); }
+@keyframes trace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
+.icon-btn {
+  display: grid; place-items: center; flex: none;
+  width: 34px; height: 34px; border-radius: 10px;
+  color: var(--ink-2); position: relative;
+  transition: color 160ms, background-color 160ms, transform 140ms var(--swift);
+}
+.icon-btn:hover { color: var(--ink); background: var(--hover); }
+.icon-btn:active { transform: scale(0.93); }
+.brand .icon-btn { margin-left: auto; }
+
+.finder {
+  display: flex; align-items: center; gap: 10px;
+  height: 38px; padding: 0 9px 0 13px; margin-bottom: 12px; flex: none;
+  border-radius: 999px; border: 1px solid var(--line); background: var(--raise);
+  color: var(--ink-2); box-shadow: var(--catch);
+  transition: border-color 180ms, color 180ms;
+}
+.finder:hover { border-color: var(--line-strong); color: var(--ink); }
+kbd {
+  margin-left: auto; padding: 1px 7px; border-radius: 6px;
+  font: 500 11px/18px var(--mono); color: var(--ink-2);
+  background: var(--hover); border: 1px solid var(--line); white-space: nowrap;
+}
+
+.nav { flex: 1; min-height: 0; margin: 0 -4px; padding: 0 4px; overflow-x: hidden; }
+.nav h3 { padding: 10px 11px 5px; font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-3); white-space: nowrap; }
+.nav h3:first-child { padding-top: 0; }
+.nav button {
+  position: relative; display: flex; align-items: center; gap: 11px; width: 100%;
+  height: 35px; padding: 0 11px; margin-bottom: 2px; border-radius: 11px;
+  color: var(--ink-2); white-space: nowrap;
+  border: 1px solid transparent;
+  transition: color 160ms, background-color 160ms, border-color 160ms;
+}
+.nav button:hover { color: var(--ink); background: var(--hover); }
+.nav button .n { margin-left: auto; font: 450 11px var(--mono); color: var(--ink-2); }
+.nav button[aria-selected="true"] {
+  color: var(--ink); font-weight: 520;
+  border-color: var(--line-strong);
+  background: linear-gradient(95deg, rgba(255, 255, 255, 0.14), rgba(200, 220, 255, 0.06) 52%, rgba(255, 255, 255, 0.02));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), -8px 0 24px -12px rgba(255, 255, 255, 0.45);
+}
+:root[data-theme="light"] .nav button[aria-selected="true"] {
+  background: linear-gradient(95deg, rgba(10, 10, 14, 0.09), rgba(10, 10, 14, 0.03));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.heart {
+  flex: none; margin-top: 10px; padding: 12px;
+  border: 1px solid var(--line); border-radius: 16px; background: var(--raise); box-shadow: var(--catch);
+}
+.heart dl { display: grid; grid-template-columns: 1fr auto; gap: 3px 10px; font-size: 12px; margin-bottom: 10px; white-space: nowrap; }
+.heart dt { color: var(--ink-2); }
+.heart dd { text-align: right; font-family: var(--mono); font-size: 11.5px; }
+.pulse { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: currentColor; position: relative; }
+.pulse::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: currentColor; opacity: 0; }
+.beat .pulse::after { animation: ping 1.1s var(--spring); }
+@keyframes ping { 0% { transform: scale(1); opacity: 0.65; } 70%, 100% { transform: scale(2.8); opacity: 0; } }
+
+.side-cta {
+  display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 36px;
+  border-radius: 11px; font-size: 12.5px; font-weight: 560; letter-spacing: -0.005em; white-space: nowrap;
+  background: var(--solid); color: var(--on-solid);
+  box-shadow: 0 8px 24px -10px rgba(255, 255, 255, 0.45);
+  transition: transform 120ms var(--swift), box-shadow 200ms, opacity 160ms;
+}
+.side-cta:hover { box-shadow: 0 0 0 1px var(--prism-a), 0 8px 28px -8px rgba(255, 255, 255, 0.55); }
+.side-cta:active { transform: scale(0.97); }
+.side-cta svg.i { width: 14px; height: 14px; }
+
+.slim .side { padding-inline: 12px; }
+.slim .brand { flex-direction: column; height: auto; gap: 6px; padding-left: 0; }
+.slim .brand b, .slim .finder span, .slim .finder kbd, .slim .nav button span, .slim .heart dl, .slim .side-cta span { display: none; }
+.slim .brand .icon-btn { margin: 0; }
+.slim .finder, .slim .nav button { justify-content: center; padding: 0; }
+.slim .nav h3 { height: 1px; padding: 0; margin: 8px 12px; background: var(--line); overflow: hidden; color: transparent; }
+.slim .nav h3:first-child { display: none; }
+.slim .heart { padding: 6px; border-radius: 14px; }
+
+/* ── Top Header ───────────────────────────────────────────────────────── */
+.main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.top { display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 20px 0 14px; flex: none; }
+.crumb { display: flex; align-items: center; gap: 9px; margin-right: auto; white-space: nowrap; color: var(--ink-2); min-width: 0; }
+.crumb i { font-style: normal; color: var(--ink-3); }
+.crumb b { font-weight: 540; color: var(--ink); }
+
+.stat-strip {
+  display: flex; align-items: center; height: 34px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--shell); box-shadow: var(--catch);
+  font: 450 11.5px var(--mono); white-space: nowrap; overflow: hidden;
+}
+.stat-strip > * { padding: 0 12px; height: 100%; display: inline-flex; align-items: center; gap: 6px; }
+.stat-strip > * + * { border-left: 1px solid var(--line); }
+.stat-strip em { font-style: normal; color: var(--ink-2); }
+.stat-strip button { transition: background-color 160ms; }
+.stat-strip button:hover { background: var(--hover); }
+.stat-strip svg.i { width: 13px; height: 13px; color: var(--ink-2); }
+
+/* ── Segmented Glass Switch ───────────────────────────────────────────── */
+.seg {
+  position: relative; display: inline-flex; height: 34px; padding: 3px;
+  border-radius: 999px; border: 1px solid var(--line); background: var(--shell); box-shadow: var(--catch);
+}
+.seg button {
+  position: relative; z-index: 1; padding: 0 12px; border-radius: 999px;
+  color: var(--ink-2); font-size: 12px; font-weight: 500; white-space: nowrap; transition: color 180ms;
+}
+.seg button:hover { color: var(--ink); }
+.seg button[aria-pressed="true"], .seg button[aria-selected="true"] { color: var(--ink); }
+.seg .thumb {
+  position: absolute; z-index: 0; top: 3px; bottom: 3px; left: 0;
+  width: var(--w, 0); transform: translateX(var(--x, 0));
+  border-radius: 999px;
+  background: linear-gradient(100deg, rgba(255, 255, 255, 0.16), rgba(180, 215, 255, 0.08) 55%, rgba(255, 255, 255, 0.05));
+  border: 1px solid var(--line-strong);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  transition: transform 340ms var(--spring), width 340ms var(--spring), opacity 180ms;
+}
+:root[data-theme="light"] .seg .thumb { background: rgba(10, 10, 14, 0.08); }
+.seg.small { height: 30px; }
+.seg.small button { padding: 0 10px; font-size: 11.5px; }
+
+/* ── Buttons, Inputs, Switches, Pills ─────────────────────────────────── */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  height: 34px; padding: 0 14px; border-radius: 999px; font-size: 12.5px; font-weight: 500;
+  white-space: nowrap; flex: none;
+  border: 1px solid var(--line); background: var(--raise); box-shadow: var(--catch);
+  transition: transform 130ms var(--swift), border-color 160ms, background-color 160ms, color 160ms, box-shadow 220ms;
+}
+.btn:hover:not(:disabled) { border-color: var(--line-strong); background: var(--hover); }
+.btn:active:not(:disabled) { transform: scale(0.965); }
+.btn svg.i { width: 14px; height: 14px; }
+.btn.solid { background: var(--solid); color: var(--on-solid); border-color: transparent; box-shadow: none; }
+.btn.solid:hover:not(:disabled) {
+  background: var(--solid);
+  box-shadow: 0 0 0 1px var(--prism-a), 0 8px 26px -8px rgba(255, 255, 255, 0.45);
+}
+.btn.danger { color: var(--err); }
+.btn.danger:hover:not(:disabled), .btn.armed { border-color: var(--err); background: var(--err-wash); color: var(--err); }
+.btn.sm { height: 28px; padding: 0 11px; font-size: 12px; }
+
+.input, .select, .textarea {
+  width: 100%; border-radius: 12px;
+  border: 1px solid var(--line); background: var(--raise); box-shadow: var(--catch);
+  color: var(--ink); min-width: 0;
+  transition: border-color 160ms, box-shadow 160ms;
+}
+.input, .select { height: 36px; padding: 0 12px; }
+.input::placeholder, .textarea::placeholder { color: var(--ink-2); opacity: 0.78; }
+.input:hover, .select:hover, .textarea:hover { border-color: var(--line-strong); }
+.input:focus, .select:focus, .textarea:focus {
+  outline: none; border-color: var(--solid);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.09);
+}
+:root[data-theme="light"] .input:focus, :root[data-theme="light"] .select:focus, :root[data-theme="light"] .textarea:focus {
+  box-shadow: 0 0 0 3px rgba(10, 10, 14, 0.08);
+}
+.select {
+  appearance: none; padding-right: 32px;
+  background-image: linear-gradient(45deg, transparent 50%, var(--ink-2) 50%), linear-gradient(-45deg, transparent 50%, var(--ink-2) 50%);
+  background-size: 5px 5px; background-position: right 16px center, right 11px center; background-repeat: no-repeat;
+}
+.select option { background: var(--raise-solid); color: var(--ink); }
+.textarea {
+  padding: 12px 14px; font-family: var(--mono); font-size: 12.5px; line-height: 1.58; resize: vertical;
+  background: var(--well);
+}
+
+.toggle {
+  display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
+  font-size: 12.5px; color: var(--ink-2); white-space: nowrap; user-select: none;
+  transition: color 160ms;
+}
+.toggle:hover { color: var(--ink); }
+.toggle input {
+  appearance: none; width: 34px; height: 20px; margin: 0; border-radius: 99px;
+  border: 1px solid var(--line-strong); background: var(--hover); position: relative; cursor: pointer;
+  transition: background-color 200ms, border-color 200ms;
+}
+.toggle input::after {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px;
+  border-radius: 50%; background: var(--ink-2);
+  transition: transform 260ms var(--spring), background-color 200ms;
+}
+.toggle input:checked { background: var(--solid); border-color: transparent; }
+.toggle input:checked::after { transform: translateX(14px); background: var(--on-solid); }
+
+.check-box {
+  appearance: none; width: 16px; height: 16px; margin: 0; flex: none;
+  border-radius: 5px; border: 1px solid var(--line-strong); background: var(--raise);
+  cursor: pointer; display: grid; place-items: center; transition: background-color 140ms, border-color 140ms;
+}
+.check-box:checked { background: var(--solid); border-color: transparent; }
+.check-box:checked::after {
+  content: ""; width: 8px; height: 4.5px; border: solid var(--on-solid);
+  border-width: 0 0 1.8px 1.8px; transform: translateY(-1px) rotate(-45deg);
+}
+.check-box:indeterminate { background: var(--ink-2); border-color: transparent; }
+.check-box:indeterminate::after { content: ""; width: 8px; height: 2px; background: var(--on-solid); border-radius: 1px; }
+.check-box:disabled { opacity: 0.32; cursor: not-allowed; }
+
+.pill {
+  display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 9px;
+  border-radius: 99px; font: 500 11px var(--mono); white-space: nowrap;
+  border: 1px solid var(--line); color: var(--ink-2); flex: none;
+}
+.pill.ok { color: var(--ok); background: var(--ok-wash); border-color: transparent; }
+.pill.warn { color: var(--warn); background: var(--warn-wash); border-color: transparent; }
+.pill.err { color: var(--err); background: var(--err-wash); border-color: transparent; }
+.pill.mono-hi { color: var(--ink); background: var(--hover); border-color: var(--line-strong); }
+
+.chip-btn {
+  display: inline-flex; align-items: center; height: 28px; padding: 0 10px;
+  border-radius: 999px; border: 1px solid var(--line); background: var(--raise);
+  font: 450 11.5px var(--mono); color: var(--ink-2); white-space: nowrap;
+  transition: color 150ms, border-color 150ms, background-color 150ms;
+}
+.chip-btn:hover { color: var(--ink); border-color: var(--line-strong); background: var(--hover); }
+
+/* ── Glass Cards + Prismatic Cursor Spotlight ─────────────────────────── */
+.card {
+  position: relative; min-width: 0; padding: 17px 18px;
+  border: 1px solid var(--line); border-radius: 18px; background: var(--card); color: var(--ink);
+  backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+  box-shadow: var(--catch); contain: layout style paint;
+}
+.card::before, .card::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit;
+  pointer-events: none; opacity: 0; transition: opacity 320ms;
+}
+/* Optical prism dispersion along card border as cursor glides near */
+.card::before {
+  inset: -1px; padding: 1px;
+  background: radial-gradient(280px circle at var(--mx, 50%) var(--my, 50%),
+    var(--prism-b) 0%,
+    var(--prism-a) 26%,
+    var(--prism-c) 48%,
+    var(--prism-d) 64%,
+    transparent 76%);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+}
+.card::after {
+  background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 50%), var(--sheen), transparent 68%);
+}
+.card.near::before { opacity: 1; }
+.card.near:hover::after { opacity: 1; }
+
+.head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+.head p { color: var(--ink-2); font-size: 12px; margin-top: 2px; }
+.row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.stack { display: grid; gap: var(--gap); }
+
+/* ── Views & Grids ────────────────────────────────────────────────────── */
+.scrim { display: none; }
+.view-port { flex: 1; min-height: 0; padding: 6px 20px 28px 14px; overflow-x: hidden; }
+.view { display: none; max-width: 1520px; margin: 0 auto; }
+.view.on { display: grid; gap: var(--gap); grid-template-columns: minmax(0, 1fr); }
+.view.on.enter { animation: view-in 360ms var(--spring); }
+@keyframes view-in { from { opacity: 0; transform: translateY(8px); } }
+
+.page { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; padding: 4px 0 4px; }
+.page p { color: var(--ink-2); font-size: 13px; margin-top: 3px; }
+.split { display: grid; grid-template-columns: minmax(320px, 1fr) minmax(380px, 1.12fr); gap: var(--gap); align-items: start; }
+.split > * { min-width: 0; }
+
+/* ── Token Budget Meter ───────────────────────────────────────────────── */
+.budget {
+  display: grid; gap: 6px; padding: 10px 12px; border-radius: 13px;
+  border: 1px solid var(--line); background: var(--well);
+}
+.budget-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px; }
+.meter { height: 5px; border-radius: 99px; background: var(--hover); overflow: hidden; }
+.meter i {
+  display: block; height: 100%; width: 100%; border-radius: 99px;
+  background: linear-gradient(90deg, var(--solid), rgba(200, 224, 255, 0.9));
+  transform-origin: left; transform: scaleX(var(--v, 0));
+  transition: transform 420ms var(--spring), background 220ms;
+}
+.meter.warn i { background: var(--warn); }
+.meter.err i { background: var(--err); }
+
+/* ── Collapsible Folder Tree & File List ──────────────────────────────── */
+.file-list {
+  max-height: 520px; overflow-y: auto; margin: 12px -18px -17px;
+  border-top: 1px solid var(--line); padding: 6px 0 10px;
+}
+.tree-dir-row, .file-row {
+  display: flex; align-items: center; gap: 8px;
+  min-height: 34px; padding: 4px 18px 4px calc(16px + var(--depth, 0) * 16px);
+  cursor: pointer; transition: background-color 120ms;
+}
+.tree-dir-row:hover, .file-row:hover { background: var(--hover); }
+.tree-dir-row { font-size: 12.5px; font-weight: 500; color: var(--ink); }
+.tree-caret {
+  display: grid; place-items: center; width: 18px; height: 18px; flex: none;
+  color: var(--ink-2); transition: transform 200ms var(--spring);
+}
+.tree-dir.open > .tree-dir-row .tree-caret { transform: rotate(90deg); }
+.tree-children { display: none; }
+.tree-dir.open > .tree-children { display: block; }
+.file-row.binary { opacity: 0.48; cursor: default; }
+.file-path { flex: 1; font-family: var(--mono); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-path .dir { color: var(--ink-2); }
+.file-meta { font: 450 11px var(--mono); color: var(--ink-2); white-space: nowrap; }
+
+/* ── Code, Receipts & IDE-Grade Diff Cards ────────────────────────────── */
+pre.output-box {
+  margin: 0; padding: 13px 14px; background: var(--well);
+  border: 1px solid var(--line); border-radius: 12px;
+  font: 400 12px/1.58 var(--mono); overflow: auto; max-height: 440px;
+  white-space: pre; color: var(--ink);
+}
+.diff-card {
+  margin-top: 10px; border: 1px solid var(--line); border-radius: 13px;
+  overflow: hidden; background: var(--well);
+}
+.diff-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  width: 100%; padding: 9px 13px; background: var(--raise);
+  border-bottom: 1px solid var(--line); font: 500 12px var(--mono);
+  transition: background-color 140ms;
+}
+button.diff-head:hover { background: var(--hover); }
+.diff-card.collapsed .diff-head { border-bottom: 0; }
+.diff-card.collapsed .diff-body { display: none; }
+.diff-head .chev { color: var(--ink-2); transition: transform 220ms var(--spring); }
+.diff-card:not(.collapsed) .diff-head .chev { transform: rotate(90deg); }
+.diff-lines { overflow-x: auto; font: 400 12px/1.58 var(--mono); padding: 6px 0; }
+.dl { display: grid; grid-template-columns: 38px 38px 18px 1fr; padding-right: 14px; white-space: pre; min-width: max-content; }
+.dl > i { font-style: normal; text-align: right; padding-right: 8px; color: var(--ink-3); user-select: none; }
+.dl.add { background: var(--ok-wash); }
+.dl.add > span:nth-of-type(1) { color: var(--ok); }
+.dl.del { background: var(--err-wash); }
+.dl.del > span:nth-of-type(1) { color: var(--err); }
+.dl.hunk { color: var(--ink-2); padding-block: 3px; background: rgba(255, 255, 255, 0.025); }
+.dl .k { color: var(--ink); font-weight: 560; }
+.dl .s { color: var(--ink-2); }
+.dl .c { color: var(--ink-3); }
+.dl .d { color: var(--ok); }
+
+/* ── History Table ────────────────────────────────────────────────────── */
+.table-wrap { margin: 0 -18px -17px; border-top: 1px solid var(--line); overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--line); font-size: 13px; }
+th:first-child, td:first-child { padding-left: 18px; }
+th:last-child, td:last-child { padding-right: 18px; }
+th { font-size: 11.5px; font-weight: 500; color: var(--ink-2); white-space: nowrap; }
+tbody tr { transition: background-color 140ms; }
+tbody tr:hover { background: var(--hover); }
+tbody tr:last-child td { border-bottom: 0; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.empty {
+  display: grid; justify-items: center; gap: 6px; padding: 42px 20px; text-align: center; color: var(--ink-2);
+}
+.empty b { font-weight: 560; font-size: 14px; color: var(--ink); }
+.empty .dots {
+  width: 63px; height: 27px; margin-bottom: 6px;
+  background: radial-gradient(circle, var(--ink-3) 1.5px, transparent 2px) 0 0 / 9px 9px;
+  mask: radial-gradient(closest-side, #000, transparent);
+  -webkit-mask: radial-gradient(closest-side, #000, transparent);
+}
+
+/* ── Command Palette & Toasts ─────────────────────────────────────────── */
+dialog { color: var(--ink); border: 0; background: none; padding: 0; max-width: none; max-height: none; }
+dialog::backdrop { background: rgba(5, 5, 6, 0.66); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+dialog[open] { animation: pop 300ms var(--spring); }
+@keyframes pop { from { opacity: 0; transform: translateY(12px) scale(0.975); } }
+.sheet {
+  border: 1px solid var(--line-strong); border-radius: 22px; background: var(--raise-solid);
+  box-shadow: var(--catch), 0 50px 120px -28px #000; overflow: hidden;
+}
+#cmdk { margin: 13vh auto auto; width: min(580px, calc(100vw - 24px)); }
+.cmd-in { display: flex; align-items: center; gap: 12px; padding: 0 18px; height: 54px; border-bottom: 1px solid var(--line); color: var(--ink-2); }
+.cmd-in input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; font-size: 15px; color: var(--ink); }
+.cmd-list { max-height: min(380px, 56vh); padding: 6px 8px 10px; }
+.cmd-list h3 { padding: 8px 11px 4px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-3); }
+.cmd-list [role="option"] { display: flex; align-items: center; gap: 11px; height: 38px; padding: 0 11px; border-radius: 11px; cursor: pointer; }
+.cmd-list [role="option"] svg.i { color: var(--ink-2); }
+.cmd-list small { margin-left: auto; font-size: 11.5px; color: var(--ink-2); font-family: var(--mono); }
+.cmd-list [aria-selected="true"] {
+  background: linear-gradient(95deg, rgba(255, 255, 255, 0.14), rgba(180, 215, 255, 0.06));
+}
+:root[data-theme="light"] .cmd-list [aria-selected="true"] { background: rgba(10, 10, 14, 0.08); }
+.cmd-list [aria-selected="true"] svg.i { color: var(--ink); }
+
+#toasts {
+  position: fixed; z-index: 120; right: 20px; bottom: 20px; display: grid; gap: 8px;
+  justify-items: end; pointer-events: none; border: 0; background: none; padding: 0; margin: 0;
+  inset: auto 20px 20px auto; overflow: visible;
+}
+.toast {
+  display: flex; align-items: center; gap: 10px; max-width: min(400px, calc(100vw - 40px));
+  padding: 10px 15px 10px 13px; border-radius: 13px; border: 1px solid var(--line-strong);
+  background: var(--raise-solid); box-shadow: var(--catch), var(--shadow);
+  animation: pop 300ms var(--spring); transition: opacity 200ms, transform 200ms; color: var(--ink);
+  font-size: 13px;
+}
+.toast i { width: 7px; height: 7px; border-radius: 50%; background: var(--solid); flex: none; }
+.toast.ok i { background: var(--ok); }
+.toast.warn i { background: var(--warn); }
+.toast.err i { background: var(--err); }
+.toast.out { opacity: 0; transform: translateY(6px); }
+
+/* ── Liquid Glass Logo Intro (ending="logo", depth=2.9, pure black) ──── */
+#boot { display: none; }
+.booting #boot {
+  position: fixed; inset: 0; z-index: 250; display: grid; place-items: center;
+  background: #000000; cursor: pointer;
+  transition: opacity 420ms var(--spring);
+}
+.boot-out #boot { opacity: 0; pointer-events: none; }
+.boot-stage {
+  position: relative;
+  width: min(480px, 84vw, 68dvh);
+  height: min(480px, 84vw, 68dvh);
+  display: grid; place-items: center;
+}
+#liquidGlassCanvas {
+  position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+}
+/* Fallback SVG when WebGL is unavailable — preserves sphere-to-tile glass morph & clean logo finish */
+.boot-fallback {
+  position: relative; width: 42%; height: 42%; display: none; place-items: center;
+}
+.boot-fallback.active { display: grid; }
+.boot-fallback .glass-shell {
+  position: absolute; inset: -16%; border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+  box-shadow:
+    inset 0 0 28px rgba(170, 215, 255, 0.28),
+    -4px 0 24px rgba(145, 210, 255, 0.35),
+    4px 0 24px rgba(255, 175, 210, 0.32),
+    0 0 40px rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(12px);
+  animation: lg-morph 1.35s var(--spring) forwards;
+}
+.boot-fallback svg {
+  position: relative; z-index: 2; width: 100%; height: 100%;
+  animation: lg-logo 1.35s var(--spring) forwards;
+}
+@keyframes lg-morph {
+  0% { transform: scale(0.45); border-radius: 50%; opacity: 0; }
+  22% { transform: scale(1.06); border-radius: 50%; opacity: 1; }
+  66% { transform: scale(1.0); border-radius: 26%; opacity: 0.92; }
+  100% { transform: scale(1.04); border-radius: 24%; opacity: 0; }
+}
+@keyframes lg-logo {
+  0% { transform: scale(0.76); opacity: 0.35; filter: blur(4px); }
+  55% { transform: scale(1.03); opacity: 0.95; filter: blur(0.6px); }
+  100% { transform: scale(1); opacity: 1; filter: blur(0); }
+}
+
+.booting [data-in] {
+  opacity: 0; transform: translateY(12px);
+}
+.revealed [data-in] {
+  animation: rise 440ms var(--spring) calc(var(--n, 0) * 45ms) both;
+}
+@keyframes rise {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ── Responsive ───────────────────────────────────────────────────────── */
+.menu-btn { display: none; }
+@media (max-width: 1120px) {
+  .app { --side: 72px; }
+  .split { grid-template-columns: minmax(0, 1fr); }
+  .stat-strip .mid { display: none; }
+}
+@media (max-width: 760px) {
+  .app { grid-template-columns: minmax(0, 1fr); padding: 0; }
+  .app, .app.slim { --side: 0px; }
+  .side {
+    position: fixed; inset: 8px auto 8px 8px; width: 264px; margin: 0;
+    background: var(--raise-solid);
+    transform: translateX(-290px); visibility: hidden;
+    transition: transform 360ms var(--spring), visibility 0s 360ms;
+  }
+  .drawer .side { transform: none; visibility: visible; transition: transform 360ms var(--spring); }
+  .scrim {
+    display: block; position: fixed; inset: 0; z-index: 35;
+    background: rgba(5, 5, 6, 0.62); opacity: 0; pointer-events: none; transition: opacity 240ms;
+  }
+  .drawer .scrim { opacity: 1; pointer-events: auto; }
+  .menu-btn { display: grid; margin-left: -6px; }
+  .side .collapse { display: none; }
+  .nav button { height: 42px; }
+  .top { padding: 0 14px; gap: 6px; height: 56px; }
+  .crumb span, .crumb i { display: none; }
+  .stat-strip .ws-btn { display: none; }
+  .view-port { padding: 4px 14px 28px; }
+  .card { padding: 14px; }
+  .btn { min-height: 40px; }
+  .btn.sm { min-height: 34px; }
+  .input, .select, .textarea, .cmd-in input { font-size: 16px; }
+  .tree-dir-row, .file-row { min-height: 42px; }
+  .check-box { width: 19px; height: 19px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important; animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important; transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important; scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+
+<!-- Icon Sprite -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-pack" viewBox="0 0 24 24"><path d="M4 18V7a2 2 0 0 1 2-2h3.6l2.2 2.5H18a2 2 0 0 1 2 2V18a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18Z"/><path d="M12 11.5v4.5M9.8 13.8h4.4"/></symbol>
+  <symbol id="i-patch" viewBox="0 0 24 24"><path d="M12 4.5 19.5 12 12 19.5 4.5 12Z"/><path d="M9.5 12h5M12 9.5v5"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.6-5.7L4.5 8.6"/><path d="M4.5 4.3v4.3h4.3M12 8v4.3l2.8 1.6"/></symbol>
+  <symbol id="i-prompt" viewBox="0 0 24 24"><rect x="4" y="4.5" width="16" height="15" rx="2.5"/><path d="M8 9.5h8M8 13h5.5M8 16.5h4"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.3"/><path d="m15.5 15.5 4.5 4.5"/></symbol>
+  <symbol id="i-side" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2.3"/><path d="M15.5 8.5V6.3a2 2 0 0 0-2-1.8H6.3a2 2 0 0 0-1.8 2v7a2 2 0 0 0 2 2h2"/></symbol>
+  <symbol id="i-paste" viewBox="0 0 24 24"><rect x="6" y="5" width="12" height="15" rx="2.2"/><path d="M9 5V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1M9.5 11.5h5M9.5 15h3.5"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4.5v11m0 0-4-4m4 4 4-4M5 19h14"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9.5 6.5 5.5 5.5-5.5 5.5"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M4 18V7a2 2 0 0 1 2-2h3.6l2.2 2.5H18a2 2 0 0 1 2 2V18a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18Z"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5L8 5.5Z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.8"/><path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2M6 6l1.4 1.4M16.6 16.6 18 18M6 18l1.4-1.4M16.6 7.4 18 6"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4.5 8h15M4.5 16h15"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3.5 14.3 9.7 20.5 12 14.3 14.3 12 20.5 9.7 14.3 3.5 12 9.7 9.7Z"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3L19.5 9"/><path d="M19.5 4.5V9H15"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5.5 12.5 4.2 4.2 8.8-9.4"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5.5 7h13M9 7V5.2c0-.7.5-1.2 1.2-1.2h3.6c.7 0 1.2.5 1.2 1.2V7M7.5 7l.8 11.5c.1.8.7 1.5 1.5 1.5h4.4c.8 0 1.4-.7 1.5-1.5L16.5 7"/></symbol>
+</svg>
+
+<!-- Liquid Glass Logo Intro (sphere-to-tile optical bevel refraction, depth=2.9, ending="logo") -->
+<div id="boot" aria-hidden="true" title="Click or press Esc to skip">
+  <div class="boot-stage" id="bootStage">
+    <canvas id="liquidGlassCanvas"></canvas>
+    <div class="boot-fallback" id="bootFallback">
+      <div class="glass-shell"></div>
+      <svg viewBox="0 0 120 120" fill="none" aria-hidden="true">
+        <path d="M60 12L94 64L60 108L26 64Z" fill="#FFFFFF"/>
+        <path d="M60 12V64" stroke="#000000" stroke-width="5.5" stroke-linecap="round"/>
+        <circle cx="60" cy="66" r="7" fill="#000000"/>
+      </svg>
+    </div>
+  </div>
+</div>
+
+<!-- Main Application Shell -->
+<div class="app" id="app">
+  <aside class="side" id="side" data-in aria-label="Primary navigation">
+    <div class="brand">
+      <a class="brand-link" href="#fetch" data-tab-link="fetch" aria-label="ink workspace">
+        <svg class="mark" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <path class="nib-outline" pathLength="1" d="M32 7L51 35L32 57L13 35Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M32 7V35" stroke="var(--void)" stroke-width="3.6" stroke-linecap="round"/>
+          <circle cx="32" cy="36" r="4.2" fill="var(--void)"/>
+        </svg>
+        <b>ink</b>
+      </a>
+      <button class="icon-btn collapse" id="btnCollapse" aria-label="Collapse sidebar" title="Collapse sidebar">
+        <svg class="i"><use href="#i-side"/></svg>
+      </button>
+    </div>
+
+    <button class="finder" id="btnPalette" aria-label="Open command palette">
+      <svg class="i"><use href="#i-search"/></svg>
+      <span>Commands...</span>
+      <kbd id="kbdHint">⌘K</kbd>
+    </button>
+
+    <nav class="nav scroll" role="tablist" aria-label="Workspace sections">
+      <h3>Workbench</h3>
+      <button class="tab-btn" role="tab" aria-selected="true" data-tab="fetch" title="Fetch & Pack">
+        <svg class="i"><use href="#i-pack"/></svg>
+        <span>Fetch &amp; Pack</span>
+        <span class="n" id="navSelCount"></span>
+      </button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="patch" title="Paste & Patch">
+        <svg class="i"><use href="#i-patch"/></svg>
+        <span>Paste &amp; Patch</span>
+        <span class="n" id="navPatchStat"></span>
+      </button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="history" title="History">
+        <svg class="i"><use href="#i-undo"/></svg>
+        <span>History</span>
+        <span class="n" id="navHistCount"></span>
+      </button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="prompts" title="Prompts">
+        <svg class="i"><use href="#i-prompt"/></svg>
+        <span>Prompts</span>
+        <span class="n" id="navPromptCount"></span>
+      </button>
+    </nav>
+
+    <div class="heart">
+      <dl>
+        <dt>Engine</dt><dd><span class="ok" style="display:inline-flex;align-items:center;gap:6px"><i class="pulse"></i>READY</span></dd>
+        <dt>Indexed</dt><dd id="sideFiles">–</dd>
+        <dt>Selected</dt><dd id="sideTokens">0 tok</dd>
+      </dl>
+      <button class="side-cta" id="btnQuickPaste" title="Read clipboard and preview diff immediately">
+        <svg class="i"><use href="#i-paste"/></svg>
+        <span>Paste &amp; Preview</span>
+      </button>
+    </div>
+  </aside>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="main">
+    <header class="top" data-in style="--n:1">
+      <button class="icon-btn menu-btn" id="btnDrawer" aria-label="Open navigation">
+        <svg class="i"><use href="#i-menu"/></svg>
+      </button>
+      <div class="crumb">
+        <span>Workbench</span><i>/</i><b id="crumbTitle">Fetch &amp; Pack</b>
+      </div>
+
+      <div class="stat-strip" aria-label="Workspace telemetry">
+        <span id="topStatus"><span class="ok" style="display:inline-flex;align-items:center;gap:6px"><i class="pulse"></i>ONLINE</span></span>
+        <span class="mid"><em>FILES</em> <span id="topFileCount">–</span></span>
+        <button class="ws-btn" id="btnCopyWsPath" title="Copy workspace root path">
+          <em>ROOT</em> <span id="workspaceLabel" class="clip" style="max-width:180px">loading...</span>
+          <svg class="i"><use href="#i-copy"/></svg>
+        </button>
+      </div>
+
+      <button class="icon-btn" id="btnReplayIntro" title="Replay Liquid Glass Logo intro" aria-label="Replay intro">
+        <svg class="i"><use href="#i-spark"/></svg>
+      </button>
+      <button class="icon-btn" id="btnTheme" title="Toggle monochrome dark/light theme" aria-label="Toggle theme">
+        <svg class="i"><use href="#i-sun"/></svg>
+      </button>
+    </header>
+
+    <main class="view-port scroll" id="port" tabindex="-1">
+
+      <!-- TAB 1: FETCH & PACK -->
+      <section class="view on" id="tab-fetch" role="tabpanel">
+        <div class="page" data-in style="--n:2">
+          <div>
+            <h1>Fetch &amp; Pack</h1>
+            <p>Select exact files or a project map, pair with a master prompt, and copy cleanly into any AI chat.</p>
+          </div>
+          <div class="row">
+            <div class="seg small" data-seg="fileView" role="group" aria-label="File layout">
+              <i class="thumb"></i>
+              <button data-file-view="tree" aria-pressed="true">Tree</button>
+              <button data-file-view="flat" aria-pressed="false">Flat</button>
+            </div>
+            <button class="btn" id="btnCopyMap"><svg class="i"><use href="#i-copy"/></svg>Copy Map</button>
+            <button class="btn solid" id="btnCopyBundle"><svg class="i"><use href="#i-copy"/></svg>Copy Bundle</button>
+          </div>
+        </div>
+
+        <div class="split">
+          <article class="card" data-in style="--n:3">
+            <div class="head">
+              <div>
+                <h2>Workspace Files</h2>
+                <p id="selectionSummary">0 selected · ~0 tokens</p>
+              </div>
+              <div class="row">
+                <button class="btn sm" id="btnSelectAll">Select Visible</button>
+                <button class="btn sm" id="btnClearSel">Clear</button>
+              </div>
+            </div>
+
+            <div class="stack" style="gap:10px">
+              <input type="text" class="input" id="fileSearch" placeholder="Filter by filename or text content..." aria-label="Search workspace files" />
+              <div class="budget">
+                <div class="budget-top">
+                  <span class="muted">Context Budget</span>
+                  <div class="row" style="gap:8px">
+                    <span class="mono" id="budgetLabel">0 / 128k tok</span>
+                    <select class="select mono" id="tokenBudget" aria-label="Token budget" style="width:auto;height:24px;padding:0 24px 0 8px;font-size:11px;border-radius:8px">
+                      <option value="32000">32k</option>
+                      <option value="64000">64k</option>
+                      <option value="128000" selected>128k</option>
+                      <option value="200000">200k</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="meter" id="budgetMeter"><i style="--v:0"></i></div>
+              </div>
+            </div>
+
+            <div class="file-list scroll" id="fileList">
+              <div class="empty"><i class="dots"></i><b>Indexing workspace…</b></div>
+            </div>
+          </article>
+
+          <article class="card stack" data-in style="--n:4">
+            <div class="head" style="margin-bottom:0">
+              <div>
+                <h2>Context Bundle</h2>
+                <p id="packStats">Ready to pack</p>
+              </div>
+              <button class="btn sm" id="btnDownloadTxt"><svg class="i"><use href="#i-download"/></svg>Download .txt</button>
+            </div>
+
+            <div class="row">
+              <select class="select" id="packPrompt" style="flex:1;min-width:190px" aria-label="Master prompt header">
+                <option value="">No Master Prompt header</option>
+              </select>
+              <label class="toggle">
+                <input type="checkbox" id="packLineNums" checked />
+                Line numbers
+              </label>
+            </div>
+
+            <input type="text" class="input" id="packGoal" placeholder="Optional goal injected into {{GOAL}}..." aria-label="Goal for Master Prompt" />
+
+            <pre class="output-box scroll" id="packOutput">Select files on the left and click Copy Bundle or Copy Map.</pre>
+          </article>
+        </div>
+      </section>
+
+      <!-- TAB 2: PASTE & PATCH -->
+      <section class="view" id="tab-patch" role="tabpanel">
+        <div class="page">
+          <div>
+            <h1>Paste &amp; Patch</h1>
+            <p>Dry-run diffs in parallel across all cores, apply atomically with 1-click undo, and copy the receipt back.</p>
+          </div>
+          <div class="row">
+            <button class="btn" id="btnPastePreview"><svg class="i"><use href="#i-paste"/></svg>Paste &amp; Preview</button>
+            <button class="btn" id="btnCopyReceipt" disabled><svg class="i"><use href="#i-copy"/></svg>Copy Result Receipt</button>
+          </div>
+        </div>
+
+        <article class="card stack">
+          <div class="head" style="margin-bottom:0">
+            <div>
+              <h2>Bulk Patch Input</h2>
+              <p>Supports <code class="mono">SEARCH / REPLACE</code>, <code class="mono">OP: CREATE|DELETE|RENAME|MOVE|COPY</code>, and <code class="mono">READ_FILES:</code></p>
+            </div>
+            <div class="row" style="gap:14px">
+              <label class="toggle"><input type="checkbox" id="optFuzzy" /> Fuzzy (0.88)</label>
+              <label class="toggle"><input type="checkbox" id="optStrict" checked /> Strict Atomic</label>
+            </div>
+          </div>
+
+          <textarea class="textarea scroll" id="patchInput" rows="12" spellcheck="false" placeholder="Paste an AI reply containing File Path: + <<<<<<< SEARCH / ======= / >>>>>>> REPLACE, OP: ..., or READ_FILES:..."></textarea>
+
+          <div class="row">
+            <input type="text" class="input mono" id="verifyCmd" placeholder="Optional Auto-Verify command (e.g. cargo check)" style="flex:1;min-width:220px" aria-label="Auto-Verify command" />
+            <div class="row" id="verifyPresets"></div>
+          </div>
+
+          <div class="row" style="justify-content:space-between">
+            <div class="row">
+              <button class="btn" id="btnPreview" title="Ctrl+Enter">Preview Diff</button>
+              <button class="btn solid" id="btnApply" title="Ctrl+Shift+Enter"><svg class="i"><use href="#i-check"/></svg>Apply Patch</button>
+              <button class="btn" id="btnClearPatch">Clear</button>
+            </div>
+            <span class="muted mono" style="font-size:12px" id="patchMeta"></span>
+          </div>
+        </article>
+
+        <article class="card" id="patchResultCard" hidden>
+          <div class="head">
+            <div>
+              <h2 id="patchResultTitle">Result</h2>
+              <p class="mono" id="patchResultMeta"></p>
+            </div>
+            <div class="row">
+              <div class="seg small" data-seg="diffFilter" role="group" aria-label="Filter diffs">
+                <i class="thumb"></i>
+                <button data-diff-filter="all" aria-pressed="true">All</button>
+                <button data-diff-filter="errors" aria-pressed="false">Errors Only</button>
+              </div>
+              <button class="btn sm solid" id="btnCopyReceiptInline"><svg class="i"><use href="#i-copy"/></svg>Copy Receipt</button>
+            </div>
+          </div>
+          <div id="patchErrors"></div>
+          <div id="patchVerify"></div>
+          <div id="patchReads"></div>
+          <div id="patchDiffs"></div>
+        </article>
+      </section>
+
+      <!-- TAB 3: HISTORY -->
+      <section class="view" id="tab-history" role="tabpanel">
+        <div class="page">
+          <div>
+            <h1>Local Snapshot History</h1>
+            <p>Every applied batch creates an isolated before/after snapshot inside <code class="mono">.ink/history/</code>—no Git required.</p>
+          </div>
+          <button class="btn" id="btnRefreshHistory"><svg class="i"><use href="#i-refresh"/></svg>Refresh</button>
+        </div>
+
+        <article class="card" style="padding-bottom:17px">
+          <div class="head">
+            <div>
+              <h2>Sessions</h2>
+              <p id="historyMeta">Click Revert or Delete twice to confirm</p>
+            </div>
+          </div>
+          <div class="table-wrap scroll" id="historyContainer">
+            <div class="empty"><i class="dots"></i><b>Loading sessions…</b></div>
+          </div>
+        </article>
+      </section>
+
+      <!-- TAB 4: PROMPTS -->
+      <section class="view" id="tab-prompts" role="tabpanel">
+        <div class="page">
+          <div>
+            <h1>Master Prompt Studio</h1>
+            <p>Teach any web AI chat the exact <code class="mono">ink</code> patch syntax and two-way <code class="mono">READ_FILES:</code> protocol.</p>
+          </div>
+          <button class="btn solid" id="btnCopyPrompt"><svg class="i"><use href="#i-copy"/></svg>Copy Prompt</button>
+        </div>
+
+        <article class="card stack">
+          <div class="row" style="justify-content:space-between">
+            <div class="seg" data-seg="promptTabs" id="promptTabs" role="tablist" aria-label="Prompt templates">
+              <i class="thumb"></i>
+            </div>
+            <span class="pill mono-hi" id="promptTokBadge">~0 tok</span>
+          </div>
+          <input type="text" class="input" id="promptGoal" placeholder="Describe your goal to substitute {{GOAL}}..." aria-label="Prompt goal" />
+          <textarea class="textarea scroll" id="promptBody" rows="18" spellcheck="false" aria-label="Prompt template editor"></textarea>
+        </article>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<!-- Command Palette -->
+<dialog id="cmdk" aria-label="Command palette">
+  <div class="sheet">
+    <div class="cmd-in">
+      <svg class="i"><use href="#i-search"/></svg>
+      <input id="cmdQ" role="combobox" aria-expanded="true" aria-controls="cmdList" aria-label="Search commands" placeholder="Type a command or view..." autocomplete="off" spellcheck="false" />
+      <kbd>Esc</kbd>
+    </div>
+    <div class="cmd-list scroll" id="cmdList" role="listbox" aria-label="Command results"></div>
+  </div>
+</dialog>
+
+<!-- Toast Stack -->
+<div id="toasts" role="status" aria-live="polite" popover="manual"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const root = document.documentElement;
+  const $ = (id) => document.getElementById(id);
+  const $$ = (sel, from = document) => [...from.querySelectorAll(sel)];
+  const TOKEN = document.querySelector('meta[name="ink-token"]')?.getAttribute('content') || '';
+  const stillness = matchMedia('(prefers-reduced-motion: reduce)');
+  const isMac = /mac|iphone|ipad/i.test(navigator.userAgentData?.platform || navigator.platform || '');
+
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+    set(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch {} },
+  };
+
+  const state = {
+    tab: 'fetch',
+    fileView: store.get('ink_file_view') || 'tree',
+    diffFilter: 'all',
+    workspaceRoot: '',
+    workspaceName: '',
+    files: [],
+    selected: new Set(),
+    collapsedDirs: new Set(),
+    prompts: [],
+    activePromptId: 'feature',
+    lastReceiptText: '',
+    lastPackText: '',
+    lastPatchData: null,
+    sessions: [],
+  };
+
+  /* ── Liquid Glass Logo Optical Intro (sphere-to-tile, depth=2.9, ending="logo") ── */
+  const intro = (() => {
+    let raf = 0;
+    let gl = null;
+    let finishTimer = 0;
+    let active = false;
+
+    function buildLogoTexture(size) {
+      const c = document.createElement('canvas');
+      c.width = c.height = size;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, size, size);
+      // Crisp geometric monochrome `ink` nib/prism monogram centered at normal logo scale
+      const s = size / 120;
+      ctx.save();
+      ctx.scale(s, s);
+      // Outer diamond nib
+      ctx.beginPath();
+      ctx.moveTo(60, 16);
+      ctx.lineTo(91, 63);
+      ctx.lineTo(60, 104);
+      ctx.lineTo(29, 63);
+      ctx.closePath();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fill();
+
+      // Inner ink channel cutout
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.beginPath();
+      ctx.moveTo(60, 15);
+      ctx.lineTo(60, 62);
+      ctx.lineWidth = 5.4;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(60, 64.5, 6.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      return c;
+    }
+
+    const VS = `
+      attribute vec2 aPos;
+      varying vec2 vUv;
+      void main() {
+        vUv = aPos * 0.5 + 0.5;
+        gl_Position = vec4(aPos, 0.0, 1.0);
+      }
+    `;
+
+    // Real-time SDF sphere-to-tile bevel refraction with Cauchy-inspired RGB dispersion (depth = 2.9)
+    const FS = `
+      precision highp float;
+      varying vec2 vUv;
+      uniform sampler2D uLogo;
+      uniform float uTime;
+      uniform float uDepth;
+
+      float sdRoundBox(vec2 p, vec2 b, float r) {
+        vec2 q = abs(p) - b + r;
+        return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r;
+      }
+
+      float easeOutQuint(float x) { return 1.0 - pow(1.0 - clamp(x, 0.0, 1.0), 5.0); }
+      float easeInOutCubic(float x) {
+        x = clamp(x, 0.0, 1.0);
+        return x < 0.5 ? 4.0 * x * x * x : 1.0 - pow(-2.0 * x + 2.0, 3.0) / 2.0;
+      }
+
+      vec4 sampleLogo(vec2 p, float scale) {
+        vec2 uv = p / scale + 0.5;
+        if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) return vec4(0.0);
+        return texture2D(uLogo, uv);
+      }
+
+      void main() {
+        vec2 p = (vUv - 0.5) * 2.0;
+
+        // Phase timings (total ~1.75s, finishing purely on original logo alone on black)
+        float tEnter = easeOutQuint(uTime / 0.58);
+        float tMorph = easeInOutCubic((uTime - 0.28) / 0.72);
+        float tSettle = easeInOutCubic((uTime - 0.98) / 0.58);
+        float glassAmt = (1.0 - tSettle) * smoothstep(0.0, 0.14, uTime);
+
+        // Sphere (radius = half-size) -> rounded glass tile (squircle)
+        float halfSize = mix(0.24, 0.54, tEnter);
+        halfSize = mix(halfSize, 0.58, tMorph * 0.45);
+        float cornerR = mix(halfSize, halfSize * 0.29, tMorph);
+
+        float d = sdRoundBox(p, vec2(halfSize), cornerR);
+
+        // Analytical bevel normal via finite differences
+        float eps = 0.0045;
+        vec2 grad = normalize(vec2(
+          sdRoundBox(p + vec2(eps, 0.0), vec2(halfSize), cornerR) - sdRoundBox(p - vec2(eps, 0.0), vec2(halfSize), cornerR),
+          sdRoundBox(p + vec2(0.0, eps), vec2(halfSize), cornerR) - sdRoundBox(p - vec2(0.0, eps), vec2(halfSize), cornerR)
+        ) + 1e-6);
+
+        float bevelWidth = mix(halfSize, 0.20, tMorph);
+        float rimT = clamp(1.0 + d / max(bevelWidth, 0.001), 0.0, 1.0);
+        float dome = pow(rimT, 1.75);
+        float refrStrength = (uDepth * 0.048) * glassAmt * (0.28 + 0.92 * dome);
+
+        // Wavelength-separated RGB refraction inside the liquid glass lens
+        float logoScale = mix(0.66, 0.84, easeOutQuint(uTime / 1.15));
+        float inside = 1.0 - smoothstep(-0.008, 0.008, d);
+
+        vec2 offR = grad * refrStrength * 0.86;
+        vec2 offG = grad * refrStrength * 1.00;
+        vec2 offB = grad * refrStrength * 1.18;
+
+        // Subtle lens magnification while spherical, relaxing to 1.0 at ending="logo"
+        float mag = 1.0 + 0.16 * (1.0 - tMorph) * glassAmt;
+        vec2 baseP = p / mag;
+
+        float lr = sampleLogo(baseP - offR * inside, logoScale).a;
+        float lg = sampleLogo(baseP - offG * inside, logoScale).a;
+        float lb = sampleLogo(baseP - offB * inside, logoScale).a;
+        vec3 refrLogo = vec3(lr, lg, lb);
+
+        // Pure original logo at normal size (revealed cleanly as glass dissolves)
+        float pureLogo = sampleLogo(p, 0.84).a;
+        vec3 logoCol = mix(refrLogo, vec3(pureLogo), tSettle);
+        float logoIntroFade = smoothstep(0.04, 0.34, uTime);
+        logoCol *= logoIntroFade;
+
+        // Chromatic prism edge streaks + specular bevel highlights
+        float edgeBand = exp(-abs(d) * 34.0) * glassAmt;
+        float innerBevel = smoothstep(-bevelWidth, 0.0, d) * inside * glassAmt;
+
+        float angle = atan(p.y, p.x);
+        float sweep = 0.5 + 0.5 * cos(angle * 2.0 - uTime * 3.4 + 0.8);
+        float streak1 = pow(max(0.0, cos(angle - 0.78 - uTime * 1.1)), 7.0);
+        float streak2 = pow(max(0.0, cos(angle + 2.36 - uTime * 0.9)), 9.0);
+
+        // Wavelength dispersion along the bevel rim (cyan / white / violet / warm edge)
+        vec3 prismRim = vec3(
+          exp(-abs(d + 0.011) * 44.0) * (0.72 + 0.45 * streak1),
+          exp(-abs(d) * 46.0) * (0.85 + 0.35 * sweep),
+          exp(-abs(d - 0.012) * 44.0) * (0.78 + 0.45 * streak2)
+        );
+
+        vec3 glassTint = vec3(0.075, 0.08, 0.095) * inside * glassAmt * (0.45 + 0.55 * dome);
+        vec3 specHighlight = vec3(1.0) * (streak1 * 0.78 + streak2 * 0.48) * (edgeBand * 0.95 + innerBevel * 0.32);
+
+        vec3 col = vec3(0.0);
+        col += glassTint;
+        col += logoCol;
+        col += prismRim * (0.52 * glassAmt) * (0.42 + 0.58 * sweep);
+        col += specHighlight;
+
+        // Ensure pure black background outside and exact monochrome logo finish
+        gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+      }
+    `;
+
+    function initWebGL(canvas) {
+      const ctx = canvas.getContext('webgl', { alpha: false, antialias: true, powerPreference: 'high-performance' });
+      if (!ctx) return null;
+      const compile = (type, src) => {
+        const s = ctx.createShader(type);
+        ctx.shaderSource(s, src);
+        ctx.compileShader(s);
+        return ctx.getShaderParameter(s, ctx.COMPILE_STATUS) ? s : null;
+      };
+      const vs = compile(ctx.VERTEX_SHADER, VS);
+      const fs = compile(ctx.FRAGMENT_SHADER, FS);
+      if (!vs || !fs) return null;
+      const prog = ctx.createProgram();
+      ctx.attachShader(prog, vs);
+      ctx.attachShader(prog, fs);
+      ctx.linkProgram(prog);
+      if (!ctx.getProgramParameter(prog, ctx.LINK_STATUS)) return null;
+
+      const buf = ctx.createBuffer();
+      ctx.bindBuffer(ctx.ARRAY_BUFFER, buf);
+      ctx.bufferData(ctx.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), ctx.STATIC_DRAW);
+
+      const tex = ctx.createTexture();
+      ctx.bindTexture(ctx.TEXTURE_2D, tex);
+      ctx.pixelStorei(ctx.UNPACK_FLIP_Y_WEBGL, true);
+      ctx.texParameteri(ctx.TEXTURE_2D, ctx.TEXTURE_WRAP_S, ctx.CLAMP_TO_EDGE);
+      ctx.texParameteri(ctx.TEXTURE_2D, ctx.TEXTURE_WRAP_T, ctx.CLAMP_TO_EDGE);
+      ctx.texParameteri(ctx.TEXTURE_2D, ctx.TEXTURE_MIN_FILTER, ctx.LINEAR);
+      ctx.texParameteri(ctx.TEXTURE_2D, ctx.TEXTURE_MAG_FILTER, ctx.LINEAR);
+      ctx.texImage2D(ctx.TEXTURE_2D, 0, ctx.RGBA, ctx.RGBA, ctx.UNSIGNED_BYTE, buildLogoTexture(512));
+
+      ctx.useProgram(prog);
+      const loc = ctx.getAttribLocation(prog, 'aPos');
+      ctx.enableVertexAttribArray(loc);
+      ctx.vertexAttribPointer(loc, 2, ctx.FLOAT, false, 0, 0);
+
+      return {
+        ctx,
+        uTime: ctx.getUniformLocation(prog, 'uTime'),
+        uDepth: ctx.getUniformLocation(prog, 'uDepth'),
+      };
+    }
+
+    function onKey(e) {
+      if (e.key === 'Escape') { e.preventDefault(); skip(); }
+    }
+
+    function skip() {
+      if (!active) return;
+      cancelAnimationFrame(raf);
+      clearTimeout(finishTimer);
+      root.classList.add('boot-out');
+      root.classList.add('revealed');
+      finishTimer = setTimeout(cleanup, 360);
+    }
+
+    function cleanup() {
+      active = false;
+      cancelAnimationFrame(raf);
+      clearTimeout(finishTimer);
+      root.classList.remove('booting', 'boot-out');
+      root.classList.add('revealed');
+      $('boot').removeEventListener('pointerdown', skip);
+      removeEventListener('keydown', onKey, true);
+      try { sessionStorage.setItem('ink_booted', '1'); } catch {}
+      slideAll();
+      refreshSpots();
+    }
+
+    function start() {
+      if (stillness.matches) { cleanup(); return; }
+      active = true;
+      root.classList.remove('boot-out', 'revealed');
+      root.classList.add('booting');
+      $('boot').addEventListener('pointerdown', skip);
+      addEventListener('keydown', onKey, true);
+
+      const canvas = $('liquidGlassCanvas');
+      const stage = $('bootStage');
+      const fallback = $('bootFallback');
+
+      const dpr = Math.min(2, devicePixelRatio || 1);
+      const rect = stage.getBoundingClientRect();
+      const px = Math.max(240, Math.round(Math.min(rect.width || 480, rect.height || 480) * dpr));
+      canvas.width = canvas.height = px;
+
+      if (!gl) gl = initWebGL(canvas);
+
+      if (!gl) {
+        canvas.hidden = true;
+        fallback.classList.add('active');
+        finishTimer = setTimeout(skip, 1850);
+        return;
+      }
+
+      canvas.hidden = false;
+      fallback.classList.remove('active');
+      gl.ctx.viewport(0, 0, px, px);
+      gl.ctx.uniform1f(gl.uDepth, 2.9);
+
+      const t0 = performance.now();
+      const HOLD_UNTIL = 1.98; // ~1.55s sphere-to-tile optical finish + ~0.43s clean logo hold
+
+      function tick(now) {
+        if (!active) return;
+        const sec = (now - t0) / 1000;
+        gl.ctx.uniform1f(gl.uTime, Math.min(sec, 1.75));
+        gl.ctx.drawArrays(gl.ctx.TRIANGLE_STRIP, 0, 4);
+        if (sec < HOLD_UNTIL) {
+          raf = requestAnimationFrame(tick);
+        } else {
+          skip();
+        }
+      }
+      raf = requestAnimationFrame(tick);
+    }
+
+    return {
+      start,
+      replay() {
+        if (stillness.matches) return toast('Reduced motion is enabled on your system', 'warn');
+        start();
+      },
+    };
+  })();
+
+  /* ── Helpers ──────────────────────────────────────────────────────────── */
+  const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ESC[c]);
+  const icon = (name) => `<svg class="i" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+
+  function toast(msg, kind = '') {
+    const host = $('toasts');
+    if (host.showPopover) {
+      if (host.matches(':popover-open')) host.hidePopover();
+      host.showPopover();
+    }
+    const el = document.createElement('div');
+    el.className = `toast ${kind}`;
+    el.innerHTML = `<i></i><span>${esc(msg)}</span>`;
+    host.append(el);
+    while (host.children.length > 4) host.firstChild.remove();
+    setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 220); }, kind === 'err' ? 4200 : 2500);
+  }
+
+  function pulseBeat() {
+    root.classList.add('beat');
+    clearTimeout(pulseBeat._t);
+    pulseBeat._t = setTimeout(() => root.classList.remove('beat'), 1120);
+  }
+
+  async function copyText(text, label = 'Copied to clipboard') {
+    if (!text) return toast('Nothing to copy yet', 'err');
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        throw new Error('fallback');
+      }
+      toast(label, 'ok');
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.cssText = 'position:fixed;opacity:0';
+      (document.querySelector('dialog[open]') || document.body).append(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        toast(label, 'ok');
+      } catch {
+        toast('Copy failed — select text manually', 'err');
+      } finally {
+        ta.remove();
+      }
+    }
+  }
+
+  async function api(path, options = {}) {
+    const headers = Object.assign({ 'X-Ink-Token': TOKEN }, options.headers || {});
+    if (options.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
+    const res = await fetch(path, Object.assign({}, options, { headers }));
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    pulseBeat();
+    return data;
+  }
+
+  function fmtBytes(b) {
+    if (b >= 1048576) return `${(b / 1048576).toFixed(1)} MB`;
+    if (b >= 1024) return `${(b / 1024).toFixed(1)} KB`;
+    return `${b} B`;
+  }
+
+  function fmtTok(n) {
+    return n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n);
+  }
+
+  function ago(iso) {
+    const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
+    if (s < 60) return 'just now';
+    if (s < 3600) return `${Math.floor(s / 60)}m ago`;
+    if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
+    return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  }
+
+  const CODE_TOK = /((?<!:)\/\/.*|#(?!\[).*|\/\*.*?\*\/)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`)|\b(\d+(?:\.\d+)?)\b|\b(fn|let|mut|pub|use|mod|impl|struct|enum|trait|match|async|await|return|if|else|for|while|loop|in|const|static|type|self|Self|function|class|new|import|export|from|default|def|true|false|null|None|True|False)\b/g;
+  function tintCode(code) {
+    let out = '', at = 0;
+    for (const m of code.matchAll(CODE_TOK)) {
+      out += esc(code.slice(at, m.index)) + `<span class="${m[1] ? 'c' : m[2] ? 's' : m[3] ? 'd' : 'k'}">${esc(m[0])}</span>`;
+      at = m.index + m[0].length;
+    }
+    return out + esc(code.slice(at));
+  }
+
+  /* ── Segmented Controls & Cursor Spotlight ────────────────────────────── */
+  function slide(seg) {
+    const on = seg?.querySelector('[aria-pressed="true"], [aria-selected="true"]');
+    const thumb = seg?.querySelector('.thumb');
+    if (!thumb) return;
+    thumb.style.opacity = on && on.offsetWidth ? 1 : 0;
+    if (on?.offsetWidth) {
+      seg.style.setProperty('--x', `${on.offsetLeft}px`);
+      seg.style.setProperty('--w', `${on.offsetWidth}px`);
+    }
+  }
+  function choose(seg, btn) {
+    const attr = btn.hasAttribute('aria-selected') ? 'aria-selected' : 'aria-pressed';
+    $$(`[${attr}]`, seg).forEach((b) => b.setAttribute(attr, String(b === btn)));
+    slide(seg);
+  }
+  const slideAll = () => $$('[data-seg]').forEach(slide);
+  new ResizeObserver(slideAll).observe($('port'));
+
+  let spots = [], mouse = null;
+  function refreshSpots() { spots = $$('.view.on .card'); }
+  document.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'touch') return;
+    if (!mouse) requestAnimationFrame(() => {
+      const { x, y } = mouse;
+      mouse = null;
+      const boxes = spots.map((c) => c.getBoundingClientRect());
+      spots.forEach((c, i) => {
+        const r = boxes[i];
+        const near = r.width && x > r.left - 130 && x < r.right + 130 && y > r.top - 130 && y < r.bottom + 130;
+        c.classList.toggle('near', !!near);
+        if (near) {
+          c.style.setProperty('--mx', `${x - r.left}px`);
+          c.style.setProperty('--my', `${y - r.top}px`);
+        }
+      });
+    });
+    mouse = { x: e.clientX, y: e.clientY };
+  }, { passive: true });
+  root.addEventListener('pointerleave', () => spots.forEach((c) => c.classList.remove('near')));
+  new MutationObserver(refreshSpots).observe($('port'), { childList: true, subtree: true });
+
+  let scrollSettle = 0;
+  $('port').addEventListener('scroll', () => {
+    if (!scrollSettle) $('port').classList.add('moving');
+    clearTimeout(scrollSettle);
+    scrollSettle = setTimeout(() => { scrollSettle = 0; $('port').classList.remove('moving'); }, 150);
+  }, { passive: true });
+
+  /* ── Navigation & Shell ───────────────────────────────────────────────── */
+  const TAB_TITLES = {
+    fetch: 'Fetch & Pack',
+    patch: 'Paste & Patch',
+    history: 'History',
+    prompts: 'Prompts',
+  };
+
+  function switchTab(target, animate = true) {
+    if (!TAB_TITLES[target]) return;
+    state.tab = target;
+    $('app').classList.remove('drawer');
+    $$('.tab-btn').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === target)));
+    $$('.view').forEach((v) => {
+      const on = v.id === `tab-${target}`;
+      v.classList.toggle('on', on);
+      v.classList.toggle('enter', animate && on);
+    });
+    $('crumbTitle').textContent = TAB_TITLES[target];
+    $('port').scrollTop = 0;
+    if (target === 'history') loadHistory();
+    requestAnimationFrame(() => { slideAll(); refreshSpots(); });
+  }
+
+  $$('.tab-btn').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+  document.querySelector('[data-tab-link]')?.addEventListener('click', (e) => { e.preventDefault(); switchTab('fetch'); });
+
+  function setTheme(theme) {
+    if (theme === 'light') root.dataset.theme = 'light';
+    else delete root.dataset.theme;
+    store.set('ink_theme', theme);
+    document.querySelector('meta[name="theme-color"]').content = theme === 'light' ? '#E8E8EC' : '#050506';
+  }
+  $('btnTheme').addEventListener('click', () => setTheme(root.dataset.theme === 'light' ? 'dark' : 'light'));
+  $('btnReplayIntro').addEventListener('click', () => intro.replay());
+  $('btnCollapse').addEventListener('click', () => {
+    const slim = $('app').classList.toggle('slim');
+    store.set('ink_slim', slim ? '1' : '0');
+  });
+  $('btnDrawer').addEventListener('click', () => $('app').classList.toggle('drawer'));
+  $('scrim').addEventListener('click', () => $('app').classList.remove('drawer'));
+  $('btnCopyWsPath').addEventListener('click', () => copyText(state.workspaceRoot, 'Workspace path copied'));
+  $('kbdHint').textContent = isMac ? '⌘K' : 'Ctrl K';
+
+  const narrow = matchMedia('(max-width: 1120px) and (min-width: 761px)');
+  const phone = matchMedia('(max-width: 760px)');
+  function syncShell() {
+    $('app').classList.toggle('slim', !phone.matches && (narrow.matches || store.get('ink_slim') === '1'));
+  }
+  narrow.addEventListener('change', syncShell);
+  phone.addEventListener('change', syncShell);
+  syncShell();
+
+  /* ── Restore Preferences ──────────────────────────────────────────────── */
+  if (store.get('ink_fuzzy') === '1') $('optFuzzy').checked = true;
+  if (store.get('ink_strict') === '0') $('optStrict').checked = false;
+  if (store.get('ink_line_nums') === '0') $('packLineNums').checked = false;
+  if (store.get('ink_verify_cmd')) $('verifyCmd').value = store.get('ink_verify_cmd');
+  if (store.get('ink_budget')) $('tokenBudget').value = store.get('ink_budget');
+
+  $('optFuzzy').addEventListener('change', (e) => store.set('ink_fuzzy', e.target.checked ? '1' : '0'));
+  $('optStrict').addEventListener('change', (e) => store.set('ink_strict', e.target.checked ? '1' : '0'));
+  $('packLineNums').addEventListener('change', (e) => store.set('ink_line_nums', e.target.checked ? '1' : '0'));
+  $('verifyCmd').addEventListener('input', (e) => store.set('ink_verify_cmd', e.target.value));
+  $('tokenBudget').addEventListener('change', (e) => { store.set('ink_budget', e.target.value); updateSelectionSummary(); });
+
+  /* ── Fetch & Pack (Tree + Flat Views & Context Meter) ─────────────────── */
+  function buildFileTree(files) {
+    const rootNode = { name: '', path: '', dirs: new Map(), files: [] };
+    for (const f of files) {
+      const parts = f.path.split('/');
+      let cur = rootNode;
+      let acc = '';
+      for (let i = 0; i < parts.length - 1; i++) {
+        const seg = parts[i];
+        acc = acc ? `${acc}/${seg}` : seg;
+        if (!cur.dirs.has(seg)) cur.dirs.set(seg, { name: seg, path: acc, dirs: new Map(), files: [] });
+        cur = cur.dirs.get(seg);
+      }
+      cur.files.push(f);
+    }
+    return rootNode;
+  }
+
+  function collectSelectable(node, out = []) {
+    for (const d of node.dirs.values()) collectSelectable(d, out);
+    for (const f of node.files) if (!f.is_binary) out.push(f.path);
+    return out;
+  }
+
+  function updateSelectionSummary() {
+    let count = 0;
+    let tok = 0;
+    for (const f of state.files) {
+      if (state.selected.has(f.path)) {
+        count += 1;
+        tok += f.est_tokens || 0;
+      }
+    }
+    const budget = Number($('tokenBudget').value) || 128000;
+    const ratio = Math.min(1, tok / budget);
+    $('selectionSummary').textContent = `${count} selected · ~${tok.toLocaleString()} tokens`;
+    $('navSelCount').textContent = count ? String(count) : '';
+    $('sideTokens').textContent = `~${fmtTok(tok)} tok`;
+    $('budgetLabel').textContent = `${fmtTok(tok)} / ${fmtTok(budget)} tok`;
+    const meter = $('budgetMeter');
+    meter.firstElementChild.style.setProperty('--v', String(ratio));
+    meter.classList.toggle('warn', ratio >= 0.7 && ratio < 0.92);
+    meter.classList.toggle('err', ratio >= 0.92);
+  }
+
+  function makeFileRow(f, depth, showFullPath) {
+    const row = document.createElement('label');
+    row.className = f.is_binary ? 'file-row binary' : 'file-row';
+    row.style.setProperty('--depth', String(depth));
+
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.className = 'check-box';
+    cb.disabled = f.is_binary;
+    cb.checked = state.selected.has(f.path);
+    cb.addEventListener('change', () => {
+      if (cb.checked) state.selected.add(f.path);
+      else state.selected.delete(f.path);
+      if (state.fileView === 'tree') renderFiles();
+      else updateSelectionSummary();
+    });
+
+    const pathEl = document.createElement('span');
+    pathEl.className = 'file-path';
+    pathEl.title = f.path;
+    if (showFullPath) {
+      const idx = f.path.lastIndexOf('/') + 1;
+      pathEl.innerHTML = idx
+        ? `<span class="dir">${esc(f.path.slice(0, idx))}</span>${esc(f.path.slice(idx))}`
+        : esc(f.path);
+    } else {
+      pathEl.textContent = f.path.split('/').pop();
+    }
+
+    const meta = document.createElement('span');
+    meta.className = 'file-meta';
+    meta.textContent = f.is_binary
+      ? `bin · ${fmtBytes(f.bytes)}`
+      : `${f.lines}L · ~${f.est_tokens}t`;
+
+    row.append(cb, pathEl, meta);
+    return row;
+  }
+
+  function renderTreeNode(node, depth, parentEl) {
+    const dirs = [...node.dirs.values()].sort((a, b) => a.name.localeCompare(b.name));
+    const files = [...node.files].sort((a, b) => a.path.localeCompare(b.path));
+
+    for (const d of dirs) {
+      const wrap = document.createElement('div');
+      const isOpen = !state.collapsedDirs.has(d.path);
+      wrap.className = `tree-dir${isOpen ? ' open' : ''}`;
+
+      const row = document.createElement('div');
+      row.className = 'tree-dir-row';
+      row.style.setProperty('--depth', String(depth));
+
+      const caret = document.createElement('span');
+      caret.className = 'tree-caret';
+      caret.innerHTML = icon('chev');
+
+      const paths = collectSelectable(d);
+      const chosen = paths.filter((p) => state.selected.has(p)).length;
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.className = 'check-box';
+      cb.disabled = paths.length === 0;
+      cb.checked = paths.length > 0 && chosen === paths.length;
+      cb.indeterminate = chosen > 0 && chosen < paths.length;
+      cb.addEventListener('click', (e) => e.stopPropagation());
+      cb.addEventListener('change', () => {
+        if (cb.checked) paths.forEach((p) => state.selected.add(p));
+        else paths.forEach((p) => state.selected.delete(p));
+        renderFiles();
+      });
+
+      const name = document.createElement('span');
+      name.className = 'file-path';
+      name.textContent = `${d.name}/`;
+
+      const count = document.createElement('span');
+      count.className = 'file-meta';
+      count.textContent = chosen ? `${chosen}/${paths.length}` : `${paths.length}`;
+
+      row.append(caret, cb, name, count);
+      row.addEventListener('click', () => {
+        if (state.collapsedDirs.has(d.path)) state.collapsedDirs.delete(d.path);
+        else state.collapsedDirs.add(d.path);
+        wrap.classList.toggle('open');
+      });
+
+      const kids = document.createElement('div');
+      kids.className = 'tree-children';
+      renderTreeNode(d, depth + 1, kids);
+
+      wrap.append(row, kids);
+      parentEl.append(wrap);
+    }
+
+    for (const f of files) {
+      parentEl.append(makeFileRow(f, depth, false));
+    }
+  }
+
+  function renderFiles() {
+    const box = $('fileList');
+    if (!state.files.length) {
+      box.innerHTML = '<div class="empty"><i class="dots"></i><b>No matching files</b><p>Try another filter query.</p></div>';
+      updateSelectionSummary();
+      return;
+    }
+    const frag = document.createDocumentFragment();
+    if (state.fileView === 'tree' && !$('fileSearch').value.trim()) {
+      renderTreeNode(buildFileTree(state.files), 0, frag);
+    } else {
+      state.files.forEach((f) => frag.append(makeFileRow(f, 0, true)));
+    }
+    box.replaceChildren(frag);
+    updateSelectionSummary();
+  }
+
+  async function loadFiles(q) {
+    try {
+      const data = await api(`/api/files?q=${encodeURIComponent(q)}`);
+      state.files = data.files || [];
+      renderFiles();
+    } catch (e) {
+      $('fileList').innerHTML = `<div class="empty"><i class="dots"></i><b>Error</b><p>${esc(e.message)}</p></div>`;
+    }
+  }
+
+  let searchTimer = 0;
+  $('fileSearch').addEventListener('input', (e) => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => loadFiles(e.target.value), 160);
+  });
+  $('btnSelectAll').addEventListener('click', () => {
+    state.files.forEach((f) => { if (!f.is_binary) state.selected.add(f.path); });
+    renderFiles();
+  });
+  $('btnClearSel').addEventListener('click', () => {
+    state.selected.clear();
+    renderFiles();
+  });
+
+  async function requestPack() {
+    return api('/api/pack', {
+      method: 'POST',
+      body: JSON.stringify({
+        paths: Array.from(state.selected),
+        line_numbers: $('packLineNums').checked,
+        prompt_id: $('packPrompt').value || null,
+        goal: $('packGoal').value || null,
+      }),
+    });
+  }
+
+  async function copyMap() {
+    try {
+      const data = await requestPack();
+      state.lastPackText = data.map.tree;
+      $('packOutput').textContent = data.map.tree;
+      $('packStats').textContent = `${data.map.total_files} files · ~${data.map.total_tokens.toLocaleString()} tokens`;
+      await copyText(data.map.tree, 'Project map copied');
+    } catch (e) { toast(e.message, 'err'); }
+  }
+
+  async function copyBundle() {
+    if (!state.selected.size && !$('packPrompt').value) {
+      return toast('Select at least one file first', 'warn');
+    }
+    try {
+      const data = await requestPack();
+      state.lastPackText = data.bundle.content;
+      $('packOutput').textContent = data.bundle.content;
+      $('packStats').textContent = `${data.bundle.files_packed} packed · ~${data.bundle.total_tokens.toLocaleString()} tokens`;
+      await copyText(data.bundle.content, 'Context bundle copied');
+    } catch (e) { toast(e.message, 'err'); }
+  }
+
+  $('btnCopyMap').addEventListener('click', copyMap);
+  $('btnCopyBundle').addEventListener('click', copyBundle);
+  $('btnDownloadTxt').addEventListener('click', async () => {
+    try {
+      let txt = state.lastPackText;
+      if (!txt) {
+        const data = await requestPack();
+        txt = state.selected.size ? data.bundle.content : data.map.tree;
+        $('packOutput').textContent = txt;
+        state.lastPackText = txt;
+      }
+      const blob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'ink-context.txt';
+      a.click();
+      URL.revokeObjectURL(url);
+      toast('Downloaded ink-context.txt', 'ok');
+    } catch (e) { toast(e.message, 'err'); }
+  });
+
+  /* ── Paste & Patch (IDE Diff Cards + Auto-Verify + READ_FILES) ────────── */
+  function buildDiffLines(diff) {
+    const wrap = document.createElement('div');
+    wrap.className = 'diff-lines';
+    let a = 0, b = 0;
+    const lines = diff.replace(/\n$/, '').split('\n').filter((l) => !/^(\+\+\+|---) /.test(l));
+    for (const ln of lines) {
+      const hunk = ln.match(/^@@ -(\d+)(?:,\d+)? \+(\d+)/);
+      const row = document.createElement('div');
+      if (hunk) {
+        a = Number(hunk[1]); b = Number(hunk[2]);
+        row.className = 'dl hunk';
+        row.innerHTML = `<i></i><i></i><span></span><span>${esc(ln)}</span>`;
+      } else {
+        const add = ln.startsWith('+');
+        const del = ln.startsWith('-');
+        row.className = `dl ${add ? 'add' : del ? 'del' : ''}`;
+        row.innerHTML = `<i>${add ? '' : a++ || ''}</i><i>${del ? '' : b++ || ''}</i><span>${add ? '+' : del ? '−' : ''}</span><span>${tintCode(add || del ? ln.slice(1) : ln) || ' '}</span>`;
+      }
+      wrap.append(row);
+    }
+    return wrap;
+  }
+
+  function renderPatchResult(data) {
+    state.lastPatchData = data;
+    const { receipt, formatted_receipt } = data;
+    state.lastReceiptText = formatted_receipt || '';
+    $('btnCopyReceipt').disabled = !state.lastReceiptText;
+    $('patchResultCard').hidden = false;
+
+    const tone = receipt.status === 'success' ? 'ok' : receipt.status === 'partial' ? 'warn' : 'err';
+    $('patchResultTitle').innerHTML = `${esc(receipt.mode)} <span class="pill ${tone}" style="margin-left:8px">${esc(receipt.status.toUpperCase())}</span>`;
+    $('navPatchStat').textContent = receipt.status === 'success' ? 'ok' : receipt.status;
+
+    const estTok = Math.ceil(state.lastReceiptText.length / 4);
+    const meta = [`${receipt.files_changed} file(s)`, `${receipt.elapsed_ms} ms`, `~${estTok.toLocaleString()} tok receipt`];
+    if (receipt.session_id) meta.push(`session ${receipt.session_id}`);
+    $('patchResultMeta').textContent = meta.join(' · ');
+
+    // Errors
+    const errBox = $('patchErrors');
+    errBox.innerHTML = '';
+    (receipt.errors || []).forEach((err) => {
+      const card = document.createElement('div');
+      card.className = 'diff-card';
+      card.innerHTML = `<div class="diff-head"><span class="err">${esc(err.code)}</span><span class="muted">${esc(err.path || '')}</span></div>`;
+      const pre = document.createElement('pre');
+      pre.className = 'output-box';
+      pre.style.border = 'none';
+      pre.style.borderRadius = '0';
+      pre.textContent = err.detail ? `${err.message}\n\n${err.detail}` : err.message;
+      card.append(pre);
+      errBox.append(card);
+    });
+
+    // Auto-Verify
+    const verBox = $('patchVerify');
+    verBox.innerHTML = '';
+    if (receipt.verify) {
+      const v = receipt.verify;
+      const vTone = v.passed ? 'ok' : 'err';
+      const vLabel = v.passed ? 'PASSED' : v.timed_out ? 'TIMED OUT' : 'FAILED';
+      const card = document.createElement('div');
+      card.className = 'diff-card';
+      card.innerHTML = `<div class="diff-head"><span>Auto-Verify · <span class="${vTone}">${vLabel}</span> · ${esc(v.command)}</span><span class="muted">exit ${esc(v.exit_code ?? 'none')} · ${v.duration_ms} ms</span></div>`;
+      if (v.compact_output) {
+        const pre = document.createElement('pre');
+        pre.className = 'output-box';
+        pre.style.border = 'none';
+        pre.style.borderRadius = '0';
+        pre.textContent = v.compact_output;
+        card.append(pre);
+      }
+      verBox.append(card);
+    }
+
+    // READ_FILES
+    const readBox = $('patchReads');
+    readBox.innerHTML = '';
+    (receipt.read_files || []).forEach((rf) => {
+      const card = document.createElement('div');
+      card.className = 'diff-card';
+      card.innerHTML = `<div class="diff-head"><span>READ_FILES · ${esc(rf.path)}</span><span class="muted">${rf.lines} lines</span></div>`;
+      const pre = document.createElement('pre');
+      pre.className = 'output-box';
+      pre.style.border = 'none';
+      pre.style.borderRadius = '0';
+      pre.textContent = rf.content;
+      card.append(pre);
+      readBox.append(card);
+    });
+    (receipt.read_errors || []).forEach((err) => {
+      const card = document.createElement('div');
+      card.className = 'diff-card';
+      card.innerHTML = `<div class="diff-head"><span class="warn">${esc(err.code)}</span><span class="muted">${esc(err.path || '')}</span></div>`;
+      const pre = document.createElement('pre');
+      pre.className = 'output-box';
+      pre.style.border = 'none';
+      pre.style.borderRadius = '0';
+      pre.textContent = err.message;
+      card.append(pre);
+      readBox.append(card);
+    });
+
+    // Diffs (hidden when Errors Only filter is active)
+    const diffBox = $('patchDiffs');
+    diffBox.innerHTML = '';
+    if (state.diffFilter !== 'errors') {
+      (receipt.files || []).forEach((f) => {
+        const tiers = (f.match_tiers || []).map((t) => (t === 'indent_normalized' ? 'indent' : t));
+        const pills = tiers.map((t) => `<span class="pill ${t === 'exact' ? 'ok' : 'warn'}">${esc(t.toUpperCase())}</span>`).join('');
+        const card = document.createElement('div');
+        card.className = 'diff-card';
+
+        const head = document.createElement('button');
+        head.type = 'button';
+        head.className = 'diff-head';
+        head.innerHTML = `<span class="row" style="gap:8px">${icon('chev')}<span>${esc(f.action)}</span><span class="muted">·</span><span>${esc(f.path)}</span>${pills}</span><span class="mono"><span class="ok">+${f.added}</span> <span class="err">−${f.removed}</span></span>`;
+        head.addEventListener('click', () => card.classList.toggle('collapsed'));
+        card.append(head);
+
+        if (f.diff) {
+          const body = document.createElement('div');
+          body.className = 'diff-body';
+          body.append(buildDiffLines(f.diff));
+          card.append(body);
+        }
+        diffBox.append(card);
+      });
+    }
+    requestAnimationFrame(slideAll);
+  }
+
+  async function runPreview() {
+    const patch = $('patchInput').value;
+    if (!patch.trim()) return toast('Paste a patch first', 'warn');
+    $('patchMeta').textContent = 'Previewing…';
+    try {
+      const data = await api('/api/preview', {
+        method: 'POST',
+        body: JSON.stringify({ patch, fuzzy: $('optFuzzy').checked }),
+      });
+      renderPatchResult(data);
+      $('patchMeta').textContent = 'Dry-run complete (no files changed)';
+    } catch (e) {
+      $('patchMeta').textContent = '';
+      toast(e.message, 'err');
+    }
+  }
+
+  async function runApply() {
+    const patch = $('patchInput').value;
+    if (!patch.trim()) return toast('Paste a patch first', 'warn');
+    $('patchMeta').textContent = 'Applying…';
+    try {
+      const data = await api('/api/apply', {
+        method: 'POST',
+        body: JSON.stringify({
+          patch,
+          fuzzy: $('optFuzzy').checked,
+          strict: $('optStrict').checked,
+          verify_command: $('verifyCmd').value || null,
+        }),
+      });
+      renderPatchResult(data);
+      const ok = data.receipt.status === 'success';
+      $('patchMeta').textContent = ok ? 'Applied cleanly' : 'Finished with issues — review receipt';
+      toast(ok ? 'Patch applied atomically' : 'Patch finished with errors', ok ? 'ok' : 'err');
+      loadFiles($('fileSearch').value);
+    } catch (e) {
+      $('patchMeta').textContent = '';
+      toast(e.message, 'err');
+    }
+  }
+
+  async function pasteAndPreview() {
+    switchTab('patch');
+    try {
+      if (!navigator.clipboard || !window.isSecureContext) throw new Error('blocked');
+      const txt = await navigator.clipboard.readText();
+      if (!txt.trim()) {
+        toast('Clipboard is empty — paste manually', 'warn');
+        $('patchInput').focus();
+        return;
+      }
+      $('patchInput').value = txt;
+      await runPreview();
+    } catch {
+      $('patchInput').focus();
+      toast('Clipboard read blocked — press Ctrl+V then Preview', 'warn');
+    }
+  }
+
+  $('btnPreview').addEventListener('click', runPreview);
+  $('btnApply').addEventListener('click', runApply);
+  $('btnPastePreview').addEventListener('click', pasteAndPreview);
+  $('btnQuickPaste').addEventListener('click', pasteAndPreview);
+  $('btnClearPatch').addEventListener('click', () => {
+    $('patchInput').value = '';
+    $('patchMeta').textContent = '';
+    $('patchResultCard').hidden = true;
+    $('btnCopyReceipt').disabled = true;
+    $('navPatchStat').textContent = '';
+    state.lastReceiptText = '';
+    state.lastPatchData = null;
+    $('patchInput').focus();
+  });
+  $('btnCopyReceipt').addEventListener('click', () => copyText(state.lastReceiptText, 'Result receipt copied'));
+  $('btnCopyReceiptInline').addEventListener('click', () => copyText(state.lastReceiptText, 'Result receipt copied'));
+
+  $('patchInput').addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+      e.preventDefault();
+      if (e.shiftKey) runApply();
+      else runPreview();
+    }
+  });
+
+  /* ── History (2-Click Armed Safety Confirmation) ──────────────────────── */
+  function armConfirm(btn, confirmLabel, fn) {
+    if (!btn.classList.contains('armed')) {
+      const orig = btn.textContent;
+      btn.textContent = confirmLabel;
+      btn.classList.add('armed');
+      btn._armTimer = setTimeout(() => { btn.textContent = orig; btn.classList.remove('armed'); }, 3000);
+      return;
+    }
+    clearTimeout(btn._armTimer);
+    btn.classList.remove('armed');
+    fn();
+  }
+
+  async function loadHistory() {
+    const container = $('historyContainer');
+    try {
+      const data = await api('/api/history');
+      const sessions = data.sessions || [];
+      state.sessions = sessions;
+      $('navHistCount').textContent = sessions.length ? String(sessions.length) : '';
+      if (!sessions.length) {
+        container.innerHTML = '<div class="empty"><i class="dots"></i><b>No snapshots yet</b><p>Apply a patch to create a 1-click revertible local snapshot.</p></div>';
+        return;
+      }
+      const table = document.createElement('table');
+      table.innerHTML = '<thead><tr><th>Session ID</th><th>Status</th><th class="num">Files</th><th>When</th><th>Summary</th><th class="num">Actions</th></tr></thead>';
+      const tbody = document.createElement('tbody');
+      sessions.forEach((s) => {
+        const tr = document.createElement('tr');
+        const st = String(s.status || '').toLowerCase();
+        const tone = st === 'applied' || st === 'success' ? 'ok' : st === 'reverted' ? 'warn' : '';
+        tr.innerHTML = `
+          <td class="mono">${esc(s.session_id)}</td>
+          <td><span class="pill ${tone}">${esc(st)}</span></td>
+          <td class="num mono">${s.files_changed}</td>
+          <td class="muted" title="${esc(new Date(s.created_at).toLocaleString())}">${esc(ago(s.created_at))}</td>
+          <td>${esc(s.summary)}</td>
+        `;
+        const act = document.createElement('td');
+        act.className = 'num';
+        act.style.whiteSpace = 'nowrap';
+
+        const mk = (label, cls, confirmText, fn) => {
+          const b = document.createElement('button');
+          b.className = `btn sm ${cls}`;
+          b.style.marginLeft = '6px';
+          b.textContent = label;
+          b.addEventListener('click', () => (confirmText ? armConfirm(b, confirmText, fn) : fn()));
+          return b;
+        };
+
+        act.append(
+          mk('Revert', '', 'Confirm Revert?', async () => {
+            try {
+              await api(`/api/history/${encodeURIComponent(s.session_id)}/revert`, { method: 'POST' });
+              toast(`Reverted ${s.session_id}`, 'ok');
+              loadHistory();
+              loadFiles($('fileSearch').value);
+            } catch (e) { toast(e.message, 'err'); }
+          }),
+          mk('Restore', '', null, async () => {
+            try {
+              await api(`/api/history/${encodeURIComponent(s.session_id)}/restore`, { method: 'POST' });
+              toast(`Restored ${s.session_id}`, 'ok');
+              loadHistory();
+              loadFiles($('fileSearch').value);
+            } catch (e) { toast(e.message, 'err'); }
+          }),
+          mk('Delete', 'danger', 'Trash (7d)?', async () => {
+            try {
+              await api(`/api/history/${encodeURIComponent(s.session_id)}`, { method: 'DELETE' });
+              toast(`Moved ${s.session_id} to 7-day trash`, 'warn');
+              loadHistory();
+            } catch (e) { toast(e.message, 'err'); }
+          })
+        );
+        tr.append(act);
+        tbody.append(tr);
+      });
+      table.append(tbody);
+      container.replaceChildren(table);
+    } catch (e) {
+      container.innerHTML = `<div class="empty"><i class="dots"></i><b>Error</b><p>${esc(e.message)}</p></div>`;
+    }
+  }
+  $('btnRefreshHistory').addEventListener('click', loadHistory);
+
+  /* ── Prompts ──────────────────────────────────────────────────────────── */
+  function renderActivePrompt() {
+    const tmpl = state.prompts.find((p) => p.id === state.activePromptId) || state.prompts[0];
+    if (!tmpl) return;
+    const seg = $('promptTabs');
+    $$('button', seg).forEach((b) => b.setAttribute('aria-selected', String(b.dataset.pid === tmpl.id)));
+    const goal = $('promptGoal').value.trim() || '<describe your goal here>';
+    const body = tmpl.body.replace('{{GOAL}}', goal);
+    $('promptBody').value = body;
+    $('promptTokBadge').textContent = `~${Math.ceil(body.length / 4)} tok`;
+    requestAnimationFrame(() => slide(seg));
+  }
+  $('promptGoal').addEventListener('input', renderActivePrompt);
+  $('promptBody').addEventListener('input', (e) => {
+    $('promptTokBadge').textContent = `~${Math.ceil(e.target.value.length / 4)} tok`;
+  });
+  $('btnCopyPrompt').addEventListener('click', () => copyText($('promptBody').value, 'Master prompt copied'));
+
+  /* ── Segmented Click Wiring ───────────────────────────────────────────── */
+  document.addEventListener('click', (e) => {
+    const opt = e.target.closest('[data-seg] button');
+    if (!opt) return;
+    const d = opt.dataset;
+    choose(opt.closest('[data-seg]'), opt);
+    if (d.fileView) {
+      state.fileView = d.fileView;
+      store.set('ink_file_view', d.fileView);
+      renderFiles();
+    } else if (d.diffFilter) {
+      state.diffFilter = d.diffFilter;
+      if (state.lastPatchData) renderPatchResult(state.lastPatchData);
+    } else if (d.pid) {
+      state.activePromptId = d.pid;
+      renderActivePrompt();
+    }
+  });
+
+  /* ── Command Palette (⌘K / Ctrl+K) ────────────────────────────────────── */
+  const palette = {
+    at: 0,
+    list: [],
+    items() {
+      return [
+        { group: 'Views', label: 'Fetch & Pack', icon: 'pack', hint: 'Files & Context', run: () => switchTab('fetch') },
+        { group: 'Views', label: 'Paste & Patch', icon: 'patch', hint: 'Diffs & Apply', run: () => switchTab('patch') },
+        { group: 'Views', label: 'History', icon: 'undo', hint: 'Snapshots', run: () => switchTab('history') },
+        { group: 'Views', label: 'Prompts', icon: 'prompt', hint: 'Master DSL', run: () => switchTab('prompts') },
+        { group: 'Actions', label: 'Paste & Preview Patch', icon: 'paste', hint: 'Clipboard', run: pasteAndPreview },
+        { group: 'Actions', label: 'Copy Project Map', icon: 'copy', hint: 'ASCII Tree', run: copyMap },
+        { group: 'Actions', label: 'Copy Selected Bundle', icon: 'copy', hint: `${state.selected.size} files`, run: copyBundle },
+        { group: 'Actions', label: 'Apply Current Patch', icon: 'check', hint: 'Ctrl+Shift+↵', run: () => { switchTab('patch'); runApply(); } },
+        { group: 'Actions', label: 'Copy Result Receipt', icon: 'copy', hint: 'Feedback Loop', run: () => copyText(state.lastReceiptText, 'Result receipt copied') },
+        { group: 'Actions', label: `Toggle Fuzzy Match (${$('optFuzzy').checked ? 'On' : 'Off'})`, icon: 'patch', run: () => { $('optFuzzy').checked = !$('optFuzzy').checked; $('optFuzzy').dispatchEvent(new Event('change')); toast(`Fuzzy match ${$('optFuzzy').checked ? 'enabled' : 'disabled'}`); } },
+        { group: 'Appearance', label: root.dataset.theme === 'light' ? 'Switch to Obsidian Dark' : 'Switch to Alabaster Light', icon: 'sun', run: () => setTheme(root.dataset.theme === 'light' ? 'dark' : 'light') },
+        { group: 'Appearance', label: 'Replay Liquid Glass Logo Intro', icon: 'spark', hint: 'depth 2.9', run: () => intro.replay() },
+      ];
+    },
+    open() { $('cmdQ').value = ''; $('cmdk').showModal(); this.search(); },
+    search() {
+      const words = $('cmdQ').value.toLowerCase().split(/\s+/).filter(Boolean);
+      this.list = this.items().filter((it) => words.every((w) => `${it.label} ${it.hint || ''} ${it.group}`.toLowerCase().includes(w)));
+      this.at = 0;
+      let grp = '';
+      $('cmdList').innerHTML = this.list.map((it, i) =>
+        `${it.group !== grp ? `<h3 role="presentation">${esc(grp = it.group)}</h3>` : ''}<div role="option" id="cmd${i}" data-i="${i}">${icon(it.icon)}<span>${esc(it.label)}</span>${it.hint ? `<small>${esc(it.hint)}</small>` : ''}</div>`
+      ).join('') || '<div class="empty"><b>No commands found</b></div>';
+      this.mark();
+    },
+    mark(scroll) {
+      $$('[role="option"]', $('cmdList')).forEach((o, i) => {
+        o.setAttribute('aria-selected', String(i === this.at));
+        if (i === this.at && scroll) o.scrollIntoView({ block: 'nearest' });
+      });
+    },
+    run(i) { const it = this.list[i]; if (!it) return; $('cmdk').close(); it.run(); },
+  };
+
+  $('btnPalette').addEventListener('click', () => palette.open());
+  $('cmdQ').addEventListener('input', () => palette.search());
+  $('cmdQ').addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown' && palette.list.length) { e.preventDefault(); palette.at = (palette.at + 1) % palette.list.length; palette.mark(true); }
+    else if (e.key === 'ArrowUp' && palette.list.length) { e.preventDefault(); palette.at = (palette.at - 1 + palette.list.length) % palette.list.length; palette.mark(true); }
+    else if (e.key === 'Enter') { e.preventDefault(); palette.run(palette.at); }
+  });
+  $('cmdList').addEventListener('pointermove', (e) => {
+    const o = e.target.closest('[role="option"]');
+    if (o && +o.dataset.i !== palette.at) { palette.at = +o.dataset.i; palette.mark(); }
+  });
+  $('cmdList').addEventListener('click', (e) => {
+    const o = e.target.closest('[role="option"]');
+    if (o) palette.run(+o.dataset.i);
+  });
+  $('cmdk').addEventListener('click', (e) => { if (e.target === $('cmdk')) $('cmdk').close(); });
+
+  document.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      if ($('cmdk').open) $('cmdk').close();
+      else palette.open();
+    } else if (e.key === 'Escape') {
+      $('app').classList.remove('drawer');
+    }
+  });
+
+  /* ── Bootstrap ────────────────────────────────────────────────────────── */
+  async function bootstrap() {
+    // Sync persisted file view segmented thumb
+    const fvSeg = document.querySelector('[data-seg="fileView"]');
+    const fvBtn = fvSeg?.querySelector(`[data-file-view="${state.fileView}"]`);
+    if (fvBtn) choose(fvSeg, fvBtn);
+
+    try {
+      const [info, promptRes, histRes] = await Promise.all([
+        api('/api/info'),
+        api('/api/prompts'),
+        api('/api/history').catch(() => ({ sessions: [] })),
+      ]);
+
+      state.workspaceRoot = info.workspace_root || '';
+      state.workspaceName = info.workspace_name || 'workspace';
+      $('workspaceLabel').textContent = state.workspaceName;
+      $('workspaceLabel').title = state.workspaceRoot;
+      $('topFileCount').textContent = String(info.file_count ?? 0);
+      $('sideFiles').textContent = `${info.file_count ?? 0} files`;
+      $('navHistCount').textContent = histRes.sessions?.length ? String(histRes.sessions.length) : '';
+
+      const presetsEl = $('verifyPresets');
+      presetsEl.innerHTML = '';
+      (info.verify_presets || []).forEach((cmd) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'chip-btn';
+        b.textContent = cmd;
+        b.addEventListener('click', () => {
+          $('verifyCmd').value = cmd;
+          store.set('ink_verify_cmd', cmd);
+        });
+        presetsEl.append(b);
+      });
+
+      state.prompts = promptRes.prompts || [];
+      $('navPromptCount').textContent = state.prompts.length ? String(state.prompts.length) : '';
+      const sel = $('packPrompt');
+      const pTabs = $('promptTabs');
+      pTabs.innerHTML = '<i class="thumb"></i>';
+      state.prompts.forEach((p) => {
+        const opt = document.createElement('option');
+        opt.value = p.id;
+        opt.textContent = p.name;
+        sel.append(opt);
+
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.role = 'tab';
+        b.dataset.pid = p.id;
+        b.setAttribute('aria-selected', String(p.id === state.activePromptId));
+        b.textContent = p.name;
+        pTabs.append(b);
+      });
+
+      renderActivePrompt();
+      await loadFiles('');
+    } catch (e) {
+      $('topStatus').innerHTML = '<span class="err" style="display:inline-flex;align-items:center;gap:6px"><i class="pulse"></i>OFFLINE</span>';
+      toast(e.message, 'err');
+    } finally {
+      requestAnimationFrame(() => { slideAll(); refreshSpots(); });
+    }
+  }
+
+  if (root.classList.contains('booting')) intro.start();
+  else root.classList.add('revealed');
+
+  bootstrap();
+})();
+</script>
+</body>
+</html>
